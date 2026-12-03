@@ -213,6 +213,17 @@ locals {
       env = { GAMES_BUCKET = "${var.project_name}-the-pirates" }
     }
 
+    the-leaves = {
+      name        = "the-leaves"
+      subdomain   = "the-leaves"
+      github_repo = "mrkyle7/the-leaves"
+
+      # A single-player counting game: nothing is shared between players, so the
+      # defaults do. Its bucket is made now, ready for saving players' hearts later
+      # (the-leaves.tf).
+      env = { GAMES_BUCKET = "${var.project_name}-the-leaves" }
+    }
+
     crazy-science = {
       name        = "crazy-science"
       subdomain   = "crazy-science"
