@@ -213,6 +213,20 @@ locals {
       env = { GAMES_BUCKET = "${var.project_name}-the-pirates" }
     }
 
+    the-builder = {
+      name        = "the-builder"
+      subdomain   = "builder"
+      github_repo = "mrkyle7/the-builder"
+
+      # Builders' progress is cached in memory between saves, so every player's
+      # requests should reach the same instance.
+      max_instances = 1
+
+      # Each builder's profile (money, tools, jobs done) is saved here
+      # (the-builder.tf).
+      env = { GAMES_BUCKET = "${var.project_name}-the-builder" }
+    }
+
     the-leaves = {
       name        = "the-leaves"
       subdomain   = "the-leaves"
