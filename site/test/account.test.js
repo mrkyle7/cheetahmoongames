@@ -95,7 +95,7 @@ test('signing in passes the shared cookie back and returns where to go next', as
 test('a blocked account still signs in, but is sent to the blocked page', async () => {
   const bartenders = fakeBartenders({
     'POST /login': { body: { username: 'Zeffen', id: 'u2' }, cookies: [SHARED_COOKIE] },
-    'GET /userDetails': { body: { username: 'Zeffen', id: 'u2', email: 'Zeffenharrison@Gmail.com' } },
+    'GET /userDetails': { body: { username: 'Zeffen', id: 'u2', blocked: true } },
   });
   await withServer(ENV, bartenders, async (req) => {
     const res = await req('POST', '/api/account/login', {
@@ -839,39 +839,13 @@ test('without the database settings, me?quick=1 still checks the cookie, with th
   });
 });
 
-// --- Admins blocking and unblocking ------------------------------------------
-
-const ADMIN = { 'GET /userDetails': { body: { username: 'Kyle', id: 'u9', email: 'kyle@example.com', is_admin: true } } };
-
-test('only admins can see or change the blocks', async () => {
-  const bartenders = fakeBartenders({ 'GET /userDetails': { body: { username: 'Ann', id: 'u1', email: 'ann@example.com', is_admin: false } } });
-  await withServer(ENV, bartenders, async (req) => {
-    const headers = { Cookie: 'userjwt=tok' };
-    assert.strictEqual((await req('GET', '/api/admin/blocks')).status, 403);
-    assert.strictEqual((await req('GET', '/api/admin/blocks', { headers })).status, 403);
-    assert.strictEqual((await req('POST', '/api/admin/blocks', { headers, body: { email: 'x@example.com' } })).status, 403);
-    assert.strictEqual((await req('POST', '/api/admin/unblock', { headers, body: { email: 'zeffenharrison@gmail.com' } })).status, 403);
-  });
-});
-
-test('an admin blocks and unblocks, and sign-in follows the list', async () => {
+test('an account that is not blocked goes where it was going', async () => {
   const bartenders = fakeBartenders({
-    ...ADMIN,
-    'POST /login': { body: { username: 'Zeffen', id: 'u2' }, cookies: [SHARED_COOKIE] },
+    'POST /login': { body: { username: 'Ann', id: 'u1' }, cookies: [SHARED_COOKIE] },
+    'GET /userDetails': { body: { username: 'Ann', id: 'u1', blocked: false } },
   });
   await withServer(ENV, bartenders, async (req) => {
-    const headers = { Cookie: 'userjwt=tok' };
-    const list = await req('GET', '/api/admin/blocks', { headers });
-    assert.deepStrictEqual(list.json.blocked.map((b) => b.email), ['zeffenharrison@gmail.com']);
-
-    let res = await req('POST', '/api/admin/unblock', { headers, body: { email: ' Zeffenharrison@gmail.com ' } });
-    assert.deepStrictEqual(res.json.blocked, []);
-
-    res = await req('POST', '/api/admin/blocks', { headers, body: { email: 'New@Example.com' } });
-    assert.strictEqual(res.json.blocked[0].email, 'new@example.com');
-    assert.strictEqual(res.json.blocked[0].by, 'Kyle');
-
-    assert.strictEqual((await req('POST', '/api/admin/blocks', { headers, body: { email: 'nonsense' } })).status, 400);
-    assert.strictEqual((await req('POST', '/api/admin/blocks', { headers, body: { email: 'kyle@example.com' } })).status, 400, 'not yourself');
+    const res = await req('POST', '/api/account/login', { body: { username: 'Ann', password: 'pw12345678', next: '/profile' } });
+    assert.strictEqual(res.json.next, '/profile');
   });
 });

@@ -794,6 +794,15 @@
                     family.setAttribute('aria-label', `Family: ${f.requests.length} asking to see your games`);
                     family.classList.add('asking');
                 }).catch(() => {});
+                // Admins get a link to Bartenders' admin page (/admin goes there).
+                // Asked of Bartenders, which may be asleep, so it just appears when it answers.
+                fetch('/api/account/me').then((r) => (r.ok ? r.json() : null)).then((m) => {
+                    if (!m || !m.admin) return;
+                    const admin = document.createElement('a');
+                    admin.href = '/admin';
+                    admin.textContent = 'Admin';
+                    family.after(admin);
+                }).catch(() => {});
             }).catch(signedOut);
         })();
     </script>
