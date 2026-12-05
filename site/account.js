@@ -170,23 +170,12 @@ function createAccounts({
     return [`${COOKIE_NAME}=""; Max-Age=0; Path=/; SameSite=Lax`, ...setCookies];
   }
 
-  // Where a freshly signed-in player goes: `next`, unless their account is
-  // blocked (Bartenders' `blocked` flag), then the page that says so. The login is allowed
-  // either way. If the account can't be looked up, the block isn't applied.
-  async function destination(setCookies, next) {
-    try {
-      const cookie = (setCookies || [])
-        .map((c) => c.split(';')[0].trim())
-        .filter((c) => c.startsWith(COOKIE_NAME + '='))
-        .map((c) => c.slice(COOKIE_NAME.length + 1))
-        .pop();
-      if (!cookie) return next;
-      const r = await upstream('/userDetails', { cookie });
-      return r.status === 200 && r.json && r.json.blocked === true ? BLOCKED_PATH : next;
-    } catch (err) {
-      console.error(`account: couldn't check whether a sign-in is blocked: ${err.message}`);
-      return next;
-    }
+  // Where a freshly signed-in player goes: `next`, unless Bartenders says the
+  // account is blocked (an admin did it), then the page that says so. Signing
+  // in still works, but Bartenders gives a blocked player a login cookie no
+  // game accepts, so to the games they're signed out.
+  function destination(r, next) {
+    return r.json && r.json.blocked === true ? BLOCKED_PATH : next;
   }
 
   async function signIn(req, send, kind) {
@@ -206,7 +195,7 @@ function createAccounts({
     if (kind === 'register' && r.status === 201) return send(200, { ok: true, verify: true, email: payload.email });
     if (kind === 'login' && r.status === 200) {
       const name = r.json && r.json.username;
-      return send(200, { ok: true, name, next: await destination(r.setCookies, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
+      return send(200, { ok: true, name, next: destination(r, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
     }
     // The right password, but the email isn't verified: a new link is on its way.
     if (kind === 'login' && r.status === 403 && r.json && r.json.email_not_verified === true) {
@@ -234,7 +223,7 @@ function createAccounts({
     if (r.status === 200 || r.status === 201) {
       const name = r.json && r.json.username;
       const created = Boolean(r.json && r.json.created);
-      return send(200, { ok: true, name, created, next: await destination(r.setCookies, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
+      return send(200, { ok: true, name, created, next: destination(r, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
     }
     if (r.status === 503) return send(503, { error: GOOGLE_OFF });
     if (r.status === 400 || r.status === 401 || r.status === 422) return send(401, { error: GOOGLE_FAILED });
@@ -274,7 +263,7 @@ function createAccounts({
     });
     if (r.status === 200) {
       const name = r.json && r.json.username;
-      return send(200, { ok: true, name, next: await destination(r.setCookies, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
+      return send(200, { ok: true, name, next: destination(r, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
     }
     if (r.status === 400 || r.status === 422) {
       const message = r.json && typeof r.json.error === 'string' ? r.json.error : '';
@@ -295,7 +284,7 @@ function createAccounts({
     const r = await upstream('/v1/auth/verify-email/confirm', { method: 'POST', body: { token } });
     if (r.status === 200) {
       const name = r.json && r.json.username;
-      return send(200, { ok: true, name, next: await destination(r.setCookies, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
+      return send(200, { ok: true, name, next: destination(r, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
     }
     if (r.status === 400 || r.status === 422) {
       const message = r.json && typeof r.json.error === 'string' ? r.json.error : '';

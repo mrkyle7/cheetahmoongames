@@ -94,8 +94,7 @@ test('signing in passes the shared cookie back and returns where to go next', as
 
 test('a blocked account still signs in, but is sent to the blocked page', async () => {
   const bartenders = fakeBartenders({
-    'POST /login': { body: { username: 'Zeffen', id: 'u2' }, cookies: [SHARED_COOKIE] },
-    'GET /userDetails': { body: { username: 'Zeffen', id: 'u2', blocked: true } },
+    'POST /login': { body: { username: 'Zeffen', id: 'u2', blocked: true }, cookies: [SHARED_COOKIE] },
   });
   await withServer(ENV, bartenders, async (req) => {
     const res = await req('POST', '/api/account/login', {
@@ -842,7 +841,6 @@ test('without the database settings, me?quick=1 still checks the cookie, with th
 test('an account that is not blocked goes where it was going', async () => {
   const bartenders = fakeBartenders({
     'POST /login': { body: { username: 'Ann', id: 'u1' }, cookies: [SHARED_COOKIE] },
-    'GET /userDetails': { body: { username: 'Ann', id: 'u1', blocked: false } },
   });
   await withServer(ENV, bartenders, async (req) => {
     const res = await req('POST', '/api/account/login', { body: { username: 'Ann', password: 'pw12345678', next: '/profile' } });
