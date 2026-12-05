@@ -192,6 +192,10 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
       return serveFile(req, res, path.join(PUBLIC_DIR, 'login.html'), { 'Cache-Control': NO_CACHE });
     }
 
+    if (p === '/blocked' && read) {
+      return serveFile(req, res, path.join(PUBLIC_DIR, 'blocked.html'), { 'Cache-Control': NO_CACHE });
+    }
+
     if (p === '/family' && read) {
       return serveFile(req, res, path.join(PUBLIC_DIR, 'family.html'), { 'Cache-Control': NO_CACHE });
     }

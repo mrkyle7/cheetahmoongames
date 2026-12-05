@@ -92,6 +92,21 @@ test('signing in passes the shared cookie back and returns where to go next', as
   });
 });
 
+test('a blocked account still signs in, but is sent to the blocked page', async () => {
+  const bartenders = fakeBartenders({
+    'POST /login': { body: { username: 'Zeffen', id: 'u2' }, cookies: [SHARED_COOKIE] },
+    'GET /userDetails': { body: { username: 'Zeffen', id: 'u2', email: 'Zeffenharrison@Gmail.com' } },
+  });
+  await withServer(ENV, bartenders, async (req) => {
+    const res = await req('POST', '/api/account/login', {
+      body: { username: 'Zeffen', password: 'pw12345678', next: 'https://bezique.cheetahmoongames.com/' },
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.json.next, '/blocked');
+    assert.ok(res.headers['set-cookie'], 'the login still happens');
+  });
+});
+
 test("signing in before verifying the email says so, and doesn't sign in", async () => {
   const bartenders = fakeBartenders({
     'POST /login': {
