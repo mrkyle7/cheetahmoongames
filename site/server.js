@@ -27,6 +27,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { createBlocks, normalise } = require('./blocks');
 const { createAccounts, readJson, loginCookieValue } = require('./account');
 const { createFamily } = require('./family');
 const { createMyGames } = require('./games');
@@ -133,8 +134,11 @@ function gameOrigin(origin, cookieDomain) {
 }
 
 function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions } = {}) {
+  const blocks = createBlocks({ env, fetchImpl, getToken: gcsToken });
   const { bartendersUrl, cookieDomain, googleClientId, keysDbUrl, keysDbKey } = config(env);
-  const accounts = createAccounts({ bartendersUrl, cookieDomain, googleClientId, fetchImpl, keysDbUrl, keysDbKey });
+  const accounts = createAccounts({
+    bartendersUrl, cookieDomain, googleClientId, fetchImpl, keysDbUrl, keysDbKey, isBlocked: blocks.isBlocked,
+  });
   const family = createFamily({
     upstream: accounts.upstream,
     available: Boolean(bartendersUrl),
@@ -168,6 +172,43 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
     return json(200, await myGames.list({ id: claims.id, name: claims.sub }));
   }
 
+  // Admins only: the accounts blocked from the site (blocks.js). Whether
+  // they're an admin is asked of Bartenders each time.
+  //   GET  /api/admin/blocks                 the list
+  //   POST /api/admin/blocks { email }       block
+  //   POST /api/admin/unblock { email }      unblock
+  async function adminBlocks(req, res, p) {
+    const json = (status, body) => send(res, status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    }, JSON.stringify(body));
+    let admin;
+    try {
+      admin = await accounts.adminOf(req);
+    } catch (err) {
+      console.error(`admin: couldn't check the sign-in: ${err.message}`);
+      return json(503, { error: "Couldn't check your sign-in right now." });
+    }
+    if (!admin) return json(403, { error: 'Admins only.' });
+    const reply = (list) => json(200, { blocked: list, persistent: blocks.persistent });
+    try {
+      if (req.method === 'GET') return reply(await blocks.list());
+      const body = await readJson(req);
+      const email = body && body.email;
+      if (p === '/api/admin/blocks') {
+        if (normalise(email) && normalise(email) === normalise(admin.email)) {
+          return json(400, { error: "You can't block your own account." });
+        }
+        return reply(await blocks.block(email, admin.name));
+      }
+      return reply(await blocks.unblock(email));
+    } catch (err) {
+      if (err.invalid || err.conflict) return json(err.conflict ? 409 : 400, { error: err.message });
+      console.error(`admin blocks: ${err && err.message}`);
+      return json(502, { error: "Couldn't reach the list right now. Try again." });
+    }
+  }
+
   return http.createServer((req, res) => {
     let url;
     try {
@@ -194,6 +235,15 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
 
     if (p === '/blocked' && read) {
       return serveFile(req, res, path.join(PUBLIC_DIR, 'blocked.html'), { 'Cache-Control': NO_CACHE });
+    }
+
+    if (p === '/admin' && read) {
+      return serveFile(req, res, path.join(PUBLIC_DIR, 'admin.html'), { 'Cache-Control': NO_CACHE });
+    }
+
+    if ((p === '/api/admin/blocks' && (read || req.method === 'POST')) || (p === '/api/admin/unblock' && req.method === 'POST')) {
+      adminBlocks(req, res, p);
+      return;
     }
 
     if (p === '/family' && read) {
