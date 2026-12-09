@@ -18,6 +18,21 @@ import { deviceSources, errorPage } from './pages.js';
 
 const { Prompt, Check } = interactionPolicy;
 
+// Poppy 4.7: an agent must ask for one or more of the scopes offered, and
+// nothing else, on both sign-in paths. Poppy requires it of private_key_jwt
+// agents; public MCP clients are held to it too, since the library can't add
+// a default scope after the request (they find the scopes in the 401's
+// challenge and in the protected resource metadata).
+export function checkScopes(scopeParam) {
+  const asked = String(scopeParam || '').split(' ').filter((s) => s && s !== 'openid');
+  if (asked.some((s) => !SCOPE_NAMES.includes(s))) {
+    throw new errors.InvalidScope('ask for one or more of the scopes this site offers', asked.find((s) => !SCOPE_NAMES.includes(s)));
+  }
+  if (asked.length === 0) {
+    throw new errors.InvalidScope('ask for one or more of the scopes this site offers');
+  }
+}
+
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
 export const ACCESS_TOKEN_TTL_S = 15 * MINUTE;
@@ -128,7 +143,17 @@ export function createProvider({ config, store, fetchImpl, cimdLimiter }) {
       pushedAuthorizationRequests: { enabled: false },
       rpInitiatedLogout: { enabled: false },
       revocation: { enabled: true },
-      deviceFlow: { enabled: true, charset: 'base-20', mask: '****-****', ...deviceSources(config) },
+      deviceFlow: {
+        enabled: true,
+        charset: 'base-20',
+        mask: '****-****',
+        ...deviceSources(config),
+        // Runs at the device authorization endpoint, after client authentication.
+        deviceInfo: (ctx) => {
+          checkScopes(ctx.oidc.params.scope);
+          return { ip: ctx.ip, ua: ctx.get('user-agent') };
+        },
+      },
       resourceIndicators: {
         enabled: true,
         // Agents leave out `resource` when they start signing in (Poppy 4.5):
@@ -178,7 +203,12 @@ export function createProvider({ config, store, fetchImpl, cimdLimiter }) {
 
     interactions: {
       policy: policy(),
-      url: async (ctx, interaction) => `/consent/${interaction.uid}`,
+      // Before anything is shown: the library sends an error from here back
+      // to the agent's redirect URI, with iss.
+      url: async (ctx, interaction) => {
+        checkScopes(interaction.params.scope);
+        return `/consent/${interaction.uid}`;
+      },
     },
 
     // Refresh tokens without asking for offline_access (Poppy 4.4).

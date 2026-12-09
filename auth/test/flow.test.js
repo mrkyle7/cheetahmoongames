@@ -458,3 +458,57 @@ describe('connected agents', () => {
     assert.equal(r.status, 401);
   });
 });
+
+describe('scopes a Poppy agent must ask for (Poppy 4.7)', () => {
+  function errorFrom(location) {
+    const url = new URL(location, h.ISSUER);
+    return { error: url.searchParams.get('error'), iss: url.searchParams.get('iss'), at: url.origin + url.pathname };
+  }
+
+  for (const [label, scope] of [['no scope', ''], ['only openid', 'openid'], ['an unknown scope', 'games:read admin:everything']]) {
+    test(`direct sign-in with ${label}: invalid_scope back to the agent, with iss, before any page`, async () => {
+      // Signed out, so this can't be the consent page's own check.
+      const r = await h.startSignIn(svc.browser(), poppy, { scope, challenge: h.pkce().challenge });
+      assert.equal(r.status, 303, r.text);
+      const e = errorFrom(r.location);
+      assert.equal(e.at, poppy.redirectUri);
+      assert.equal(e.error, 'invalid_scope');
+      assert.equal(e.iss, h.ISSUER);
+    });
+
+    test(`device sign-in with ${label}: invalid_scope at the device endpoint`, async () => {
+      const form = { client_id: poppy.clientId, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer', client_assertion: await poppy.assertion() };
+      if (scope) form.scope = scope;
+      const r = await new h.Browser(svc.port).post('/oauth/device_authorization', { form });
+      assert.equal(r.status, 400, r.text);
+      assert.equal(r.json.error, 'invalid_scope');
+    });
+  }
+
+  test('a public MCP client must ask for a scope too', async () => {
+    const r = await h.startSignIn(svc.browser(), pub, { scope: '', challenge: h.pkce().challenge });
+    assert.equal(errorFrom(r.location).error, 'invalid_scope');
+  });
+});
+
+describe('a Poppy agent end to end', () => {
+  test('refresh needs the assertion, refuses one for the token endpoint URL, and rotates', async () => {
+    const { code, verifier } = await signIn(poppy);
+    const first = (await exchange(poppy, code, verifier)).json;
+    const form = { client_id: poppy.clientId, grant_type: 'refresh_token', refresh_token: first.refresh_token };
+    // No assertion.
+    const none = await new h.Browser(svc.port).post('/oauth/token', { form });
+    assert.equal(none.json.error, 'invalid_client');
+    // The token endpoint URL as this request reaches it, which the library
+    // would accept by default.
+    const tokenUrl = await h.tokenRequest(svc, poppy, { grant_type: 'refresh_token', refresh_token: first.refresh_token },
+      { assertion: await poppy.assertion({ aud: `https://${h.HOST}/oauth/token` }) });
+    assert.equal(tokenUrl.status, 401);
+    assert.equal(tokenUrl.json.error, 'invalid_client');
+    // The right one: a new access token and a new refresh token.
+    const ok = await h.tokenRequest(svc, poppy, { grant_type: 'refresh_token', refresh_token: first.refresh_token });
+    assert.equal(ok.status, 200, ok.text);
+    assert.notEqual(ok.json.refresh_token, first.refresh_token);
+    assert.equal(h.decodeJwt(ok.json.access_token).claims.client_auth, 'private_key_jwt');
+  });
+});

@@ -30,6 +30,8 @@ function hostOf(clientId) {
   }
 }
 
+// What the agent asked for (provider.js checkScopes has already refused an
+// empty or unknown scope).
 function requestedScopes(params) {
   return String(params?.scope || '').split(' ').filter(Boolean);
 }

@@ -127,6 +127,18 @@ Once, after the Bartenders migration has run and this service is deployed:
    `terraform/auth.tf` and merge. Terraform sets the flags on both services. To switch off, set it
    back.
 
+## Scopes an agent must ask for
+
+Poppy 4.7: an agent asks for one or more of `games:read` and `games:play`,
+and nothing else, or gets `invalid_scope`. Direct sign-in checks it before
+any page (`interactions.url`, so the error goes back to the agent's redirect
+URI with `iss`); device sign-in checks it at the device authorization
+endpoint, after client authentication (`deviceFlow.deviceInfo`). Poppy only
+requires this of `private_key_jwt` agents; public MCP clients are held to it
+too, because the library can't add a default scope after the request, and
+they can read the scopes from the game's 401 challenge and its protected
+resource metadata.
+
 ## Playing as an AI bot
 
 A resource with `bots: true` in `oauth_resources` (Bartenders) never lets an
