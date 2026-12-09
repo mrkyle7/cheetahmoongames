@@ -12,7 +12,7 @@ import { createLimiter } from '../src/limits.js';
 
 const SECRET_JWKS = '{"keys":[{"kty":"EC","crv":"P-256","d":"SECRET-PART","x":"a","y":"b"}'; // broken JSON
 
-test('a missing or broken key: 503 everywhere but /healthz, and the problem never quotes the secret', async () => {
+test('a missing or broken key: 503 everywhere but /health, and the problem never quotes the secret', async () => {
   const config = loadConfig({ OAUTH_JWKS: SECRET_JWKS, OAUTH_COOKIE_KEYS: 'short', OAUTH_DATABASE_URL: 'postgres://u:pw@db/x' });
   assert.ok(config.problems.length >= 2);
   assert.ok(config.problems.every((p) => !p.includes('SECRET-PART') && !p.includes('short') && !p.includes('pw@')), config.problems.join('; '));
@@ -20,7 +20,7 @@ test('a missing or broken key: 503 everywhere but /healthz, and the problem neve
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   try {
     const b = new h.Browser(server.address().port);
-    assert.equal((await b.get('/healthz')).status, 200);
+    assert.equal((await b.get('/health')).status, 200);
     for (const path of ['/oauth/token', '/.well-known/oauth-authorization-server', '/consent/abcdefghijkl', '/api/account/agents']) {
       assert.equal((await b.get(path)).status, 503, path);
     }

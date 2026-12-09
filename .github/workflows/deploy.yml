@@ -75,13 +75,13 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      # With no secrets it must still start: /healthz answers, the rest 503.
+      # With no secrets it must still start: /health answers, the rest 503.
       - name: Container starts, and answers 503 until it's set up
         run: |
           docker build -t auth:ci .
           docker run -d --name auth -p 8081:8080 auth:ci
           for i in $(seq 1 20); do
-            if curl -fsS http://localhost:8081/healthz | grep -q '"ok":true'; then
+            if curl -fsS http://localhost:8081/health | grep -q '"ok":true'; then
               code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/oauth/token)
               [ "$code" = "503" ] && exit 0
               echo "expected 503, got $code"; docker logs auth; exit 1
@@ -344,7 +344,7 @@ jobs:
       - name: Verify deployment
         run: |
           URL=$(gcloud run services describe $AUTH_SERVICE --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)')
-          curl -fsS "$URL/healthz" | grep -q '"ok":true' || { echo "Service did not answer /healthz"; exit 1; }
+          curl -fsS "$URL/health" | grep -q '"ok":true' || { echo "Service did not answer /health"; exit 1; }
           echo "Deployment verified at $URL"
 
       - name: Roll back on failure

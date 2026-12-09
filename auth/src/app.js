@@ -21,7 +21,9 @@ export function createApp({ config, store, accounts, fetchImpl = globalThis.fetc
   app.set('trust proxy', true);
   app.disable('x-powered-by');
 
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
+  // Not /healthz: Cloud Run's front end keeps that path for itself and answers
+  // 404 on run.app URLs, so the deploy check could never reach us.
+  app.get('/health', (req, res) => res.json({ ok: true }));
 
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
@@ -33,7 +35,7 @@ export function createApp({ config, store, accounts, fetchImpl = globalThis.fetc
   });
 
   // A setting missing or broken (a bad key, say): answer 503, but keep
-  // running, so /healthz and the rest of the site are unaffected.
+  // running, so /health and the rest of the site are unaffected.
   if (config.problems.length) {
     app.use((req, res) => res.status(503).json({ error: 'The agent sign-in service is not set up yet.' }));
     return app;
