@@ -122,7 +122,16 @@ export async function startService({ env = {}, agents = [], users = {} } = {}) {
       const claims = JSON.parse(Buffer.from(cookie.split('.')[1], 'base64url').toString());
       const user = users[claims.id];
       if (!user) return jsonResponse({ error: 'Not signed in' }, 401);
-      return jsonResponse({ id: claims.id, username: claims.sub, ...user });
+      const { bots, ...details } = user;
+      return jsonResponse({ id: claims.id, username: claims.sub, ...details });
+    }
+    if (url === `${BARTENDERS}/v1/ai-bots`) {
+      const cookie = String(new Headers(options.headers).get('cookie') || '').replace(/^userjwt=/, '');
+      const claims = JSON.parse(Buffer.from(cookie.split('.')[1], 'base64url').toString());
+      const user = users[claims.id];
+      if (!user) return jsonResponse({ error: 'Authentication required' }, 401);
+      if (user.bots === 'down') return new Response('nope', { status: 502 });
+      return jsonResponse({ bots: (user.bots || []).map((b) => ({ ...b, tokens: [{ id: 'secret-ish' }] })), scopes: {} });
     }
     return new Response('not found', { status: 404, statusText: u.pathname });
   }
@@ -236,8 +245,8 @@ export function uidFrom(location) {
 }
 
 // Approve on the consent page and follow back to the agent: the redirect.
-export async function approve(browser, uid, scopes) {
-  const r = await browser.post(`/consent/${uid}/approve`, { body: { scopes }, headers: { origin: ISSUER } });
+export async function approve(browser, uid, scopes, extra = {}) {
+  const r = await browser.post(`/consent/${uid}/approve`, { body: { scopes, ...extra }, headers: { origin: ISSUER } });
   if (r.status !== 200) return { approveResponse: r };
   const back = await browser.get(r.json.redirectTo);
   return { approveResponse: r, back, redirect: back.location ? new URL(back.location, ISSUER) : null };

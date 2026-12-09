@@ -46,16 +46,19 @@ module "auth" {
 variable "poppy_enabled" {
   type        = bool
   default     = false
-  description = "Turns on agent sign-in discovery (auth/README.md). Off until every step is live."
+  description = "Turns agent sign-in on everywhere: the issuer's discovery, Bartenders' /mcp OAuth path and its discovery documents (auth/README.md). Off until the secrets are set."
 }
 
 variable "oauth_resources" {
   type = list(object({
     url  = string
     name = string
+    bots = optional(bool, false)
   }))
-  default     = []
-  description = "Each game's MCP URL that takes auth.cheetahmoongames.com's tokens, and its name for the consent page."
+  default = [
+    { url = "https://bartenders.cheetahmoongames.com/mcp", name = "Bartenders of Corfu", bots = true },
+  ]
+  description = "Each game's MCP URL that takes auth.cheetahmoongames.com's tokens, its name for the consent page, and whether its agents play as one of the player's AI bots (chosen on the consent page)."
 }
 
 variable "oauth_verified_agents" {

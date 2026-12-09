@@ -198,6 +198,29 @@ resource "google_cloud_run_v2_service" "bartenders" {
         name  = "LOGIN_ALERTS_TO"
         value = var.login_alerts_to
       }
+
+      # Agent sign-in (Bartenders docs/oauth.md, auth/README.md here): /mcp
+      # takes auth.cheetahmoongames.com's tokens, and the discovery documents
+      # are served, only while var.poppy_enabled is on.
+      env {
+        name  = "OAUTH_ENABLED"
+        value = var.poppy_enabled ? "true" : "false"
+      }
+
+      env {
+        name  = "POPPY_ENABLED"
+        value = var.poppy_enabled ? "true" : "false"
+      }
+
+      env {
+        name  = "OAUTH_ISSUER"
+        value = "https://auth.${var.domain_name}"
+      }
+
+      env {
+        name  = "MCP_URL"
+        value = "https://${local.bartenders_host}/mcp"
+      }
     }
   }
 

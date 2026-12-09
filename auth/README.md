@@ -6,9 +6,12 @@ the games' MCP servers without a hand-made token. One OAuth 2.1 issuer,
 [Personal Agent Protocol 1.0](https://personalagentprotocol.org/docs/1.0/spec)
 ("Poppy"). Games' personal access tokens keep working as before.
 
-**It is dark.** The discovery documents answer 404 until `poppy_enabled` is
-set in `terraform/auth.tf`, and no game takes its tokens until it's listed in
-`oauth_resources`.
+**It is dark.** Everything switches on with one Terraform variable,
+`poppy_enabled` in `terraform/auth.tf`: this service's discovery documents
+(404 until then), and Bartenders' `/mcp` OAuth path and its discovery
+documents (`OAUTH_ENABLED` and `POPPY_ENABLED`, set in `terraform/bartenders.tf`).
+A game takes these tokens only once it's listed in `oauth_resources`
+(Bartenders is).
 
 ```sh
 cd auth
@@ -120,8 +123,21 @@ Once, after the Bartenders migration has run and this service is deployed:
    `gcloud run services update auth --region us-east1 --project bartenders-464918 --update-labels=secrets=$(date +%s)`.
    `https://auth.cheetahmoongames.com/oauth/jwks` then answers with a key.
 
-Switching it on is the last step, once the games are ready: set
-`oauth_resources` and `poppy_enabled = true` in `terraform/auth.tf`.
+6. **Switch on**, last: change `poppy_enabled`'s default to `true` in
+   `terraform/auth.tf` and merge. Terraform sets the flags on both services. To switch off, set it
+   back.
+
+## Playing as an AI bot
+
+A resource with `bots: true` in `oauth_resources` (Bartenders) never lets an
+agent play as the player: the consent page lists the player's own active AI
+bots (asked of Bartenders' `/v1/ai-bots` with their login cookie, ids and
+names only), the player picks one, approve asks Bartenders again and refuses
+any other id, and the choice is kept beside the grant (a `GrantActor` row,
+deleted with it). Access tokens then carry `bot_id`, plus `client_auth`
+(`none` or `private_key_jwt`: Bartenders asks a `private_key_jwt` agent for a
+Poppy-Session). Bartenders checks the bot is still the player's on every call.
+A player with no bots is sent to make one first.
 
 ## Memory
 

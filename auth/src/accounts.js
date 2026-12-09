@@ -35,6 +35,8 @@ function decodePart(s) {
   }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function createAccounts({ accountsUrl, bartendersUrl, keysDbUrl = '', keysDbKey = '', fetchImpl = globalThis.fetch }) {
   const keys = new Map(); // kid -> { key, expires } (key null when unknown)
   const dbBase = keysDbUrl.replace(/\/+$/, '');
@@ -154,5 +156,33 @@ export function createAccounts({ accountsUrl, bartendersUrl, keysDbUrl = '', key
     return `${accountsUrl}/login?next=${encodeURIComponent(next)}`;
   }
 
-  return { verifyCookie, quickPlayer, playerWhoMayConnect, loginUrl };
+  // The player's active Bartenders AI bots ([{ id, name }]), asked of
+  // Bartenders with their own login cookie, or null if it can't say. Only
+  // ids and names leave this function.
+  async function aiBots(req) {
+    let r;
+    try {
+      r = await fetchImpl(`${bartendersUrl}/v1/ai-bots`, {
+        headers: { Accept: 'application/json', Cookie: `${COOKIE_NAME}=${loginCookieValue(req)}` },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(25_000),
+      });
+    } catch {
+      return null;
+    }
+    if (r.status === 401 || r.status === 403) return [];
+    if (!r.ok) return null;
+    let body;
+    try {
+      body = await r.json();
+    } catch {
+      return null;
+    }
+    if (!body || !Array.isArray(body.bots)) return null;
+    return body.bots
+      .filter((b) => b && UUID_RE.test(String(b.id)) && typeof b.name === 'string')
+      .map((b) => ({ id: String(b.id).toLowerCase(), name: b.name.slice(0, 40) }));
+  }
+
+  return { verifyCookie, quickPlayer, playerWhoMayConnect, loginUrl, aiBots, botsPage: `${bartendersUrl}/ai-bots` };
 }
