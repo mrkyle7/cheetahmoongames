@@ -1,0 +1,24 @@
+{
+  "name": "cheetahmoongames-auth",
+  "version": "0.1.0",
+  "private": true,
+  "description": "auth.cheetahmoongames.com: signs players in to AI agents (OAuth 2.1 and the Personal Agent Protocol) for every game's MCP server.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "keys": "node scripts/make-keys.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "oidc-provider": "^9.16.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "jose": "^6.3.1"
+  }
+}

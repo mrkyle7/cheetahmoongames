@@ -96,6 +96,14 @@
         .foot { margin: 22px 0 0; display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; color: var(--muted); }
         .loading { margin: 22px 0 0; color: var(--muted); }
 
+        .agents { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .agents li { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+            border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+        .agents .who { min-width: 0; overflow-wrap: anywhere; }
+        .agents .who strong { display: block; }
+        .agents .who span { color: var(--muted); font-size: 14px; }
+        .agents button { min-height: 44px; }
+
         [hidden] { display: none !important; }
     </style>
 </head>
@@ -149,6 +157,15 @@
                     <p class="msg" id="passwordMsg" role="status" aria-live="polite"></p>
                     <button class="primary" type="submit">Change password</button>
                 </form>
+            </section>
+
+            <!-- AI agents signed in to this account (auth.cheetahmoongames.com). Shown
+                 once agent sign-in is switched on, or if any are connected. -->
+            <section class="panel" aria-labelledby="agentsTitle" id="agentsPanel" hidden>
+                <h2 id="agentsTitle">Connected AI agents</h2>
+                <p class="lead" id="agentsNone">No AI agents are connected. When you let one use your games, it shows up here.</p>
+                <ul class="agents" id="agentsList"></ul>
+                <p class="msg" id="agentsMsg" role="status" aria-live="polite"></p>
             </section>
 
             <p class="foot">
@@ -209,6 +226,63 @@
                 $('loading').hidden = true;
                 $('pageError').textContent = "Your account can't be loaded right now. Please try again in a minute.";
             });
+
+            // Connected AI agents, from the agent sign-in service. Disconnect
+            // works at once: the agent's next call to a game is refused.
+            const AGENTS_URL = 'https://auth.cheetahmoongames.com/api/account/agents';
+
+            function when(iso) {
+                const d = new Date(iso);
+                return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+
+            function showAgents(agents) {
+                const list = $('agentsList');
+                list.textContent = '';
+                $('agentsNone').hidden = agents.length > 0;
+                for (const a of agents) {
+                    const li = document.createElement('li');
+                    const who = document.createElement('div');
+                    who.className = 'who';
+                    const name = document.createElement('strong');
+                    name.textContent = a.verified && a.name ? a.name + ' (' + a.host + ')' : a.host;
+                    const detail = document.createElement('span');
+                    const can = a.scopes.map((s) => s.label).join(', ');
+                    detail.textContent = (can ? can + ' · ' : '') + 'connected ' + when(a.connectedAt);
+                    who.append(name, detail);
+                    const button = document.createElement('button');
+                    button.className = 'link';
+                    button.type = 'button';
+                    button.textContent = 'Disconnect';
+                    button.setAttribute('aria-label', 'Disconnect ' + a.host);
+                    button.addEventListener('click', async () => {
+                        button.disabled = true;
+                        say($('agentsMsg'), '');
+                        try {
+                            const r = await fetch(AGENTS_URL + '/' + encodeURIComponent(a.id), { method: 'DELETE', credentials: 'include' });
+                            if (r.status !== 204 && r.status !== 404) throw new Error(String(r.status));
+                            li.remove();
+                            $('agentsNone').hidden = list.children.length > 0;
+                            say($('agentsMsg'), a.host + ' is disconnected.', 'done');
+                        } catch {
+                            button.disabled = false;
+                            say($('agentsMsg'), GENERIC, 'error');
+                        }
+                    });
+                    li.append(who, button);
+                    list.append(li);
+                }
+            }
+
+            fetch(AGENTS_URL, { credentials: 'include' })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                    if (!data || !Array.isArray(data.agents)) return;
+                    if (!data.enabled && data.agents.length === 0) return;
+                    showAgents(data.agents);
+                    $('agentsPanel').hidden = false;
+                })
+                .catch(() => { /* the service is off or asleep: no panel */ });
 
             document.querySelectorAll('.reveal').forEach((b) => {
                 b.addEventListener('click', () => {

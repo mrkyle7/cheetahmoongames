@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connect an AI agent · Cheetah Moon Games</title>
+<style>
+:root { --bg:#0d0f1c; --bg-2:#161a2e; --card:#1b2038; --line:#2c3354; --text:#f1f2f8; --muted:#a6acc8; --moon:#f3d36b; --danger:#ff6b6b; --ok:#3fae74; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: radial-gradient(circle at 82% 8%, rgba(243,211,107,.16), transparent 38%), linear-gradient(180deg, var(--bg), var(--bg-2)); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; min-height: 100vh; }
+main { max-width: 520px; margin: 0 auto; padding: 32px 16px 40px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 700; }
+.moon { width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4c4, var(--moon) 60%, #c9a43d); box-shadow: 0 0 30px rgba(243,211,107,.4); }
+.panel { margin-top: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 20px; }
+h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); font-weight: 600; }
+.agent { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.agent img { width: 48px; height: 48px; border-radius: 10px; background: var(--bg); object-fit: contain; flex: 0 0 auto; }
+.host { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; line-height: 1.2; }
+.badge { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #08130d; background: var(--ok); border-radius: 999px; padding: 1px 10px; }
+.unverified { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 6px 14px 4px; margin: 14px 0; }
+legend { padding: 0 6px; font-weight: 700; }
+.scope { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.scope:first-of-type { border-top: 0; }
+.scope input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--moon); }
+.scope strong { display: block; }
+.scope span { color: var(--muted); font-size: 15px; }
+.warn { border: 1px solid var(--danger); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.actions > * { flex: 1 1 180px; }
+button, .button { font: inherit; font-weight: 700; border-radius: 6px; padding: 12px 16px; cursor: pointer; min-height: 48px; text-align: center; text-decoration: none; }
+.primary { color: #1a1405; background: var(--moon); border: 0; }
+.primary:hover { background: #f7df8d; }
+.secondary { color: var(--text); background: transparent; border: 1px solid var(--line); }
+button:focus-visible, .button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+button[disabled] { opacity: .6; cursor: progress; }
+a { color: var(--moon); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="https://cheetahmoongames.com/"><span class="moon" aria-hidden="true"></span>Cheetah Moon Games</a>
+
+  <div class="panel" id="loading"><p class="muted" role="status">Loading…</p></div>
+
+  <div class="panel" id="signin" hidden>
+    <h1>Sign in to connect an AI agent</h1>
+    <p class="muted">An AI agent wants to use your Cheetah Moon games. Sign in first, and you'll come straight back here.</p>
+    <div class="actions"><a class="button primary" id="signin-link" href="https://cheetahmoongames.com/login">Sign in</a></div>
+  </div>
+
+  <div class="panel" id="consent" hidden>
+    <h1>Connect this AI agent?</h1>
+    <div class="agent">
+      <img id="logo" alt="" hidden>
+      <div>
+        <div class="host" id="host"></div>
+        <span class="badge" id="verified" hidden>Verified</span>
+        <span class="unverified" id="unverified" hidden>Not verified by Cheetah Moon Games</span>
+      </div>
+    </div>
+    <p class="muted" id="claims" hidden></p>
+    <p>It wants to use your account on <strong id="games"></strong>.</p>
+    <p class="muted">Signed in as <strong id="player"></strong>. <a id="switch" href="https://cheetahmoongames.com/login">Not you?</a></p>
+
+    <form id="form">
+      <fieldset>
+        <legend>Let it</legend>
+        <div id="scopes"></div>
+      </fieldset>
+      <div class="warn" id="irreversible" hidden>
+        <label class="scope"><input type="checkbox" id="confirm-irreversible">
+          <span><strong>I trust this agent with things that can't be undone.</strong>It isn't verified by Cheetah Moon Games.</span></label>
+      </div>
+      <p class="muted">You can disconnect it any time on <a href="https://cheetahmoongames.com/profile">your account page</a>.</p>
+      <p class="error" id="error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="primary" type="submit" id="approve">Connect</button>
+        <button class="secondary" type="button" id="deny">Don't connect</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel" id="gone" hidden>
+    <h1>This sign-in has expired</h1>
+    <p class="muted">Go back to your AI agent and ask it to connect again.</p>
+  </div>
+</main>
+<script>
+(() => {
+  // The interaction id, kept from the address as the page opened.
+  const uid = (location.pathname.match(/^\/consent\/([A-Za-z0-9_-]{10,64})\/?$/) || [])[1];
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => { for (const p of ['loading', 'signin', 'consent', 'gone']) $(p).hidden = p !== id; };
+  const REASONS = {
+    signed_out: 'You need to sign in again.',
+    child_account: "Child accounts can't connect AI agents.",
+    unavailable: "We couldn't check your account just now. Try again in a minute.",
+    scopes: 'Tick at least one thing it may do.',
+    confirm: "Tick the box to say you trust it with things that can't be undone.",
+    expired: 'This sign-in has expired. Ask your agent to connect again.',
+  };
+  let irreversible = new Set();
+  let verified = false;
+
+  function fail(message) {
+    $('error').textContent = message;
+    $('error').hidden = false;
+    $('approve').disabled = false;
+    $('deny').disabled = false;
+  }
+
+  function signIn(url) {
+    $('signin-link').href = url;
+    show('signin');
+  }
+
+  async function post(action, body) {
+    $('approve').disabled = true;
+    $('deny').disabled = true;
+    $('error').hidden = true;
+    let r;
+    try {
+      r = await fetch(`/consent/${uid}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(body || {}),
+      });
+    } catch {
+      return fail(REASONS.unavailable);
+    }
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.redirectTo) return location.assign(data.redirectTo);
+    if (data.signIn) return signIn(data.signIn);
+    if (r.status === 404) return show('gone');
+    fail(REASONS[data.error] || 'Something went wrong. Try again.');
+  }
+
+  function updateConfirm() {
+    const asking = [...document.querySelectorAll('#scopes input:checked')].some((i) => irreversible.has(i.value));
+    $('irreversible').hidden = verified || !asking;
+  }
+
+  async function load() {
+    if (!uid) return show('gone');
+    let r;
+    try {
+      r = await fetch(`/consent/${uid}/details`, { credentials: 'same-origin' });
+    } catch {
+      return show('gone');
+    }
+    const data = await r.json().catch(() => ({}));
+    if (data.redirectTo) return location.assign(data.redirectTo);
+    if (!r.ok) return show('gone');
+    if (data.signIn) return signIn(data.signIn);
+
+    verified = data.agent.verified;
+    $('host').textContent = data.agent.host;
+    $('verified').hidden = !verified;
+    $('unverified').hidden = verified;
+    if (verified && data.agent.logo) { $('logo').src = data.agent.logo; $('logo').hidden = false; }
+    const calls = verified ? data.agent.verifiedName : data.agent.name;
+    if (calls && calls.toLowerCase() !== data.agent.host) {
+      $('claims').textContent = verified ? calls : `It calls itself "${calls}".`;
+      $('claims').hidden = false;
+    }
+    $('games').textContent = data.games.length ? data.games.join(', ') : 'Cheetah Moon Games';
+    $('player').textContent = data.player.name;
+    $('switch').href = 'https://cheetahmoongames.com/login?next=' + encodeURIComponent(location.href);
+
+    irreversible = new Set(data.scopes.filter((s) => s.irreversible).map((s) => s.name));
+    const list = $('scopes');
+    for (const s of data.scopes) {
+      const label = document.createElement('label');
+      label.className = 'scope';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = s.name;
+      box.checked = s.checked;
+      box.addEventListener('change', updateConfirm);
+      const text = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = s.label;
+      text.append(strong, s.description);
+      label.append(box, text);
+      list.append(label);
+    }
+    updateConfirm();
+    show('consent');
+  }
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const scopes = [...document.querySelectorAll('#scopes input:checked')].map((i) => i.value);
+    if (!scopes.length) return fail(REASONS.scopes);
+    post('approve', { scopes, confirmIrreversible: $('confirm-irreversible').checked });
+  });
+  $('deny').addEventListener('click', () => post('deny'));
+  load();
+})();
+</script>
+</body>
+</html>
