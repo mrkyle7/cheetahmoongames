@@ -41,7 +41,14 @@ function parseResources(raw) {
     if (url.protocol !== 'https:' || url.search || url.hash || url.pathname === '/') {
       throw new Error('a resource is an https MCP URL with a path');
     }
-    out.push({ url: url.href, origin: url.origin, name: typeof value.name === 'string' ? value.name : url.hostname });
+    out.push({
+      url: url.href,
+      origin: url.origin,
+      name: typeof value.name === 'string' ? value.name : url.hostname,
+      // The agent plays as one of the player's Bartenders AI bots, chosen on
+      // the consent page, never as the player (the token's bot_id).
+      bots: value.bots === true,
+    });
   }
   return out;
 }

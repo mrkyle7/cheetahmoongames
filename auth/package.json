@@ -1,6 +1,6 @@
 {
   "name": "cheetahmoongames-auth",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "auth.cheetahmoongames.com: signs players in to AI agents (OAuth 2.1 and the Personal Agent Protocol) for every game's MCP server.",
   "type": "module",

@@ -64,6 +64,7 @@ function policy() {
 }
 
 export function createProvider({ config, store, fetchImpl, cimdLimiter }) {
+  const actors = new store.Adapter('GrantActor');
   // Each game's MCP URL, and its bare origin as another name for it.
   const byIndicator = new Map();
   for (const r of config.resources) {
@@ -197,7 +198,19 @@ export function createProvider({ config, store, fetchImpl, cimdLimiter }) {
       Session: 15 * MINUTE,
     },
 
-    extraTokenClaims: async (ctx, token) => (token.kind === 'AccessToken' ? { grant_id: token.grantId } : undefined),
+    // grant_id: the MCP server looks the grant up on every call. client_auth:
+    // how the agent signed in ("none" for a public PKCE client,
+    // "private_key_jwt" for a Poppy agent, which must then send a
+    // Poppy-Session). bot_id: the AI bot the player chose on the consent page.
+    extraTokenClaims: async (ctx, token) => {
+      if (token.kind !== 'AccessToken') return undefined;
+      const claims = { grant_id: token.grantId };
+      const method = ctx.oidc.client?.clientAuthMethod;
+      if (typeof method === 'string') claims.client_auth = method;
+      const actor = token.grantId ? await actors.find(token.grantId) : undefined;
+      if (actor && typeof actor.botId === 'string') claims.bot_id = actor.botId;
+      return claims;
+    },
 
     // A client assertion's audience is the issuer, as one string, and it
     // lives at most 5 minutes (Poppy 4.1).

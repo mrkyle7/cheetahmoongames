@@ -407,3 +407,21 @@ A new turn-based game that saves its tables should be added there: a source in `
 - **The certificate stays pending for hours:**
   - The `describe` command above says why.
   - Check `dig +short snap.cheetahmoongames.com CNAME` returns `ghs.googlehosted.com.`
+
+## If the game gets an MCP server
+
+AI agents sign players in through the one shared issuer,
+`auth.cheetahmoongames.com` (`auth/README.md`); a game never runs its own
+OAuth. To take its tokens:
+
+1. Add the game's MCP URL to `oauth_resources` in `terraform/auth.tf`.
+2. On every call, check the token as Bartenders does
+   (bartenders-of-corfu `app/oauth_tokens.py`, `app/mcp_auth.py`): ES256
+   `at+jwt` from `https://auth.cheetahmoongames.com/oauth/jwks`, `aud`
+   exactly the MCP URL, no `cnf`, the grant still there (`oauth_grant`), and
+   a Poppy-Session when `client_auth` is `private_key_jwt`.
+3. Serve `/.well-known/oauth-protected-resource` (and `/<path>` for the MCP
+   URL) naming the issuer, and `/.well-known/poppy.json`, behind
+   `poppy_enabled` (bartenders-of-corfu `app/discovery.py`). The issuer lists
+   the game's origin in its `protected_resources` once it's in
+   `oauth_resources`.

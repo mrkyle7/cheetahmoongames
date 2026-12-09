@@ -17,6 +17,7 @@
 
 import express from 'express';
 import { SCOPES, SCOPE_NAMES, isIrreversible } from './scopes.js';
+import { GRANT_TTL_S } from './provider.js';
 
 export const UID = /^[A-Za-z0-9_-]{10,64}$/;
 const GRANT_ID = /^[A-Za-z0-9_-]{10,64}$/;
@@ -37,6 +38,9 @@ export function consentRoutes({ config, provider, store, accounts, limiter }) {
   const router = express.Router();
   const json = express.json({ limit: '8kb' });
   const games = config.resources.map((r) => r.name);
+  // Some game (Bartenders) needs the agent to play as one of the player's AI bots.
+  const needsBot = config.resources.some((r) => r.bots);
+  const actors = new store.Adapter('GrantActor');
 
   function verifiedInfo(clientId) {
     return config.verified[hostOf(clientId)] || null;
@@ -96,7 +100,14 @@ export function consentRoutes({ config, provider, store, accounts, limiter }) {
     const client = await provider.Client.find(details.params.client_id);
     if (!client) return res.status(404).json({ error: 'expired' });
     const verified = verifiedInfo(client.clientId);
+    let bots;
+    if (needsBot) {
+      bots = await accounts.aiBots(req);
+      if (bots === null) return res.status(503).json({ error: 'unavailable' });
+    }
     res.json({
+      // The bot the agent will play as: it never plays as the player.
+      ...(needsBot ? { bots, botsPage: accounts.botsPage } : {}),
       agent: {
         host: hostOf(client.clientId),
         // What the agent calls itself. Not checked: the page shows the host first.
@@ -144,6 +155,16 @@ export function consentRoutes({ config, provider, store, accounts, limiter }) {
     }
     const accountId = may.player.id;
 
+    // The bot must be one of the player's own, asked of Bartenders again now.
+    let botId = null;
+    if (needsBot) {
+      const wanted = typeof req.body?.botId === 'string' ? req.body.botId.toLowerCase() : '';
+      const bots = await accounts.aiBots(req);
+      if (bots === null) return res.status(503).json({ error: 'unavailable' });
+      if (!bots.some((b) => b.id === wanted)) return res.status(400).json({ error: 'bot' });
+      botId = wanted;
+    }
+
     // One grant per player and agent: a new consent replaces the old one,
     // and everything issued from it.
     for (const old of await store.grantIdsFor(accountId, clientId)) await store.revokeGrant(old);
@@ -155,6 +176,10 @@ export function consentRoutes({ config, provider, store, accounts, limiter }) {
       grant.addResourceScope(r.origin, scope);
     }
     const grantId = await grant.save();
+    if (botId) {
+      // Kept beside the grant (and deleted with it): access tokens carry it as bot_id.
+      await actors.upsert(grantId, { grantId, accountId, clientId, botId }, GRANT_TTL_S);
+    }
     return finish(req, res, { login: { accountId }, consent: { grantId } });
   });
 

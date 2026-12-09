@@ -37,7 +37,8 @@ test('Terraform\'s not-set placeholder counts as missing', () => {
 test('resources must be https MCP URLs with a path', () => {
   assert.ok(loadConfig({ OAUTH_RESOURCES: 'http://x.example/mcp' }).problems.some((p) => p.startsWith('OAUTH_RESOURCES')));
   assert.ok(loadConfig({ OAUTH_RESOURCES: 'https://x.example' }).problems.some((p) => p.startsWith('OAUTH_RESOURCES')));
-  assert.deepEqual(loadConfig({ OAUTH_RESOURCES: 'https://x.example/mcp' }).resources, [{ url: 'https://x.example/mcp', origin: 'https://x.example', name: 'x.example' }]);
+  assert.deepEqual(loadConfig({ OAUTH_RESOURCES: 'https://x.example/mcp' }).resources, [{ url: 'https://x.example/mcp', origin: 'https://x.example', name: 'x.example', bots: false }]);
+  assert.equal(loadConfig({ OAUTH_RESOURCES: JSON.stringify([{ url: 'https://x.example/mcp', bots: true }]) }).resources[0].bots, true);
 });
 
 test('discovery is 404 while POPPY_ENABLED is off', async () => {

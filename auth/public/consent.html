@@ -30,6 +30,8 @@ legend { padding: 0 6px; font-weight: 700; }
 .scope input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--moon); }
 .scope strong { display: block; }
 .scope span { color: var(--muted); font-size: 15px; }
+.scope input[type=radio] { border-radius: 50%; }
+.small { font-size: 15px; margin: 6px 0 2px; }
 .warn { border: 1px solid var(--danger); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
 .actions > * { flex: 1 1 180px; }
@@ -70,6 +72,12 @@ a { color: var(--moon); }
     <p class="muted">Signed in as <strong id="player"></strong>. <a id="switch" href="https://cheetahmoongames.com/login">Not you?</a></p>
 
     <form id="form">
+      <fieldset id="bot-field" hidden>
+        <legend>Play as</legend>
+        <p class="muted small">It plays as one of your AI bots, never as you.</p>
+        <div id="bots"></div>
+        <p class="muted" id="no-bots" hidden>You have no AI bots yet. <a id="bots-page" href="https://bartenders.cheetahmoongames.com/ai-bots">Make one in Bartenders</a>, then come back and reload this page.</p>
+      </fieldset>
       <fieldset>
         <legend>Let it</legend>
         <div id="scopes"></div>
@@ -105,9 +113,11 @@ a { color: var(--moon); }
     scopes: 'Tick at least one thing it may do.',
     confirm: "Tick the box to say you trust it with things that can't be undone.",
     expired: 'This sign-in has expired. Ask your agent to connect again.',
+    bot: 'Choose the AI bot it plays as.',
   };
   let irreversible = new Set();
   let verified = false;
+  let needsBot = false;
 
   function fail(message) {
     $('error').textContent = message;
@@ -175,6 +185,29 @@ a { color: var(--moon); }
     $('player').textContent = data.player.name;
     $('switch').href = 'https://cheetahmoongames.com/login?next=' + encodeURIComponent(location.href);
 
+    needsBot = Array.isArray(data.bots);
+    if (needsBot) {
+      $('bot-field').hidden = false;
+      $('no-bots').hidden = data.bots.length > 0;
+      if (data.botsPage) $('bots-page').href = data.botsPage;
+      for (const b of data.bots) {
+        const label = document.createElement('label');
+        label.className = 'scope';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'bot';
+        radio.value = b.id;
+        radio.checked = data.bots.length === 1;
+        const text = document.createElement('span');
+        const strong = document.createElement('strong');
+        strong.textContent = b.name;
+        text.append(strong);
+        label.append(radio, text);
+        $('bots').append(label);
+      }
+      if (!data.bots.length) $('approve').disabled = true;
+    }
+
     irreversible = new Set(data.scopes.filter((s) => s.irreversible).map((s) => s.name));
     const list = $('scopes');
     for (const s of data.scopes) {
@@ -200,7 +233,9 @@ a { color: var(--moon); }
     e.preventDefault();
     const scopes = [...document.querySelectorAll('#scopes input:checked')].map((i) => i.value);
     if (!scopes.length) return fail(REASONS.scopes);
-    post('approve', { scopes, confirmIrreversible: $('confirm-irreversible').checked });
+    const bot = document.querySelector('#bots input:checked');
+    if (needsBot && !bot) return fail(REASONS.bot);
+    post('approve', { scopes, confirmIrreversible: $('confirm-irreversible').checked, ...(bot ? { botId: bot.value } : {}) });
   });
   $('deny').addEventListener('click', () => post('deny'));
   load();

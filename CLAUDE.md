@@ -43,6 +43,7 @@ Supabase projects can also take a minute to wake, so a source is never waited on
 - **The player is the verified login cookie's, confirmed by Bartenders** before any grant is made. Never take an account id from a request body, query or agent.
 - **Keep it dark until switched on:** discovery answers 404 unless `POPPY_ENABLED`. Missing or bad secrets make it answer 503 but never stop it starting.
 - **Never log or return a token, key, cookie or setting value.** Errors name the setting, never its value.
+- **Agents play as AI bots, never as the player,** for a resource with `bots: true`: the bot is one of the player's own, re-checked with Bartenders on approve, kept as a `GrantActor` row beside the grant and carried as the token's `bot_id`. Never take a bot id the player's Bartenders account doesn't list.
 - Its storage is Bartenders' `oauth.artifacts`, reached only as role `oauth_server`; the migration and its security tests live in bartenders-of-corfu.
 - `auth/test/` runs the real provider end to end. Don't loosen a test to get green.
 
