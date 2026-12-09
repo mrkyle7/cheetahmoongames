@@ -71,13 +71,13 @@ OAUTH_MEMORY_STORE=true npm start   # answers 503 without keys: see "Settings"
 | `/device` | Type the code an agent shows |
 | `/consent/<uid>` | The consent page; `/details`, `/approve`, `/deny` under it |
 | `/api/account/agents`, `/api/account/agents/<grant id>` | Connected agents (GET, DELETE), for `cheetahmoongames.com/profile` (CORS with credentials from there only) |
-| `/healthz` | Always 200 |
+| `/health` | Always 200 |
 
 ## Settings
 
 Plain settings come from `terraform/auth.tf`. Secrets are Secret Manager
 secrets made by Terraform as `not-set`; until every one is filled in the
-service answers 503 everywhere but `/healthz`, and keeps running.
+service answers 503 everywhere but `/health`, and keeps running.
 
 | Variable | What |
 | --- | --- |

@@ -1,6 +1,6 @@
 // Settings from the environment. A setting that's missing or broken never
 // stops the service starting: `problems` lists what's wrong, and the app then
-// answers 503 everywhere but /healthz (see app.js). Nothing here is ever
+// answers 503 everywhere but /health (see app.js). Nothing here is ever
 // logged with its value.
 
 const DEFAULT_ISSUER = 'https://auth.cheetahmoongames.com';
