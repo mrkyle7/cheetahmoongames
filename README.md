@@ -8,6 +8,7 @@ The home page at **https://cheetahmoongames.com** and the Google Cloud setup beh
 | `bartenders.cheetahmoongames.com` | Bartenders of Corfu | [mrkyle7/bartenders-of-corfu](https://github.com/mrkyle7/bartenders-of-corfu) |
 | `boxer.cheetahmoongames.com` | The Boxer | [mrkyle7/the-boxer](https://github.com/mrkyle7/the-boxer) |
 | `bezique.cheetahmoongames.com` | Bezique | [mrkyle7/bezique](https://github.com/mrkyle7/bezique) |
+| `auth.cheetahmoongames.com` | Agent sign-in: lets AI agents use the games' MCP servers for a player (OAuth 2.1, Poppy). Dark for now. | `auth/` in this repo ([auth/README.md](auth/README.md)) |
 
 Every game runs as its own Cloud Run service in the `bartenders-464918` project and deploys from its own repo. This repo owns what they share: the Terraform for every service, domain, DNS record and permission, plus the home page.
 
@@ -62,8 +63,10 @@ site/                  the home page: a small Node server with no dependencies
   family.js            /api/family/*: who's whose parent, passed on to Bartenders
   games.js             /api/my-games: the signed-in player's games in progress, read from each game's storage
   account.js           /api/account/*: sign-in, passed on to Bartenders
+auth/                  auth.cheetahmoongames.com: one OAuth issuer for every game's MCP server (see auth/README.md)
 terraform/
   games.tf             the list of games (edit this to add one)
+  auth.tf              the agent sign-in service, its domain and secrets
   modules/game/        everything one game needs: service, subdomain, DNS, deploy access
   site.tf              the home page service and the apex domain
   bartenders.tf        Bartenders (it has secrets and a database, so it gets its own file)
@@ -83,10 +86,11 @@ scripts/
 
 - **Pull request:**
   - tests the home page
+  - tests the agent sign-in service (`auth/`) and checks its container starts
   - generates a game with `scripts/new-game.sh` and runs its tests, so the skeleton can't quietly break
   - checks Terraform formatting and validity
   - posts the Terraform plan in the run's summary (Actions → the run → Summary). Read it before merging.
-- **Merge:** applies the Terraform, then builds `site/`, deploys it to the `cheetahmoongames` Cloud Run service and checks it's live. A failed deploy rolls back to the last healthy revision.
+- **Merge:** applies the Terraform, then builds `site/`, deploys it to the `cheetahmoongames` Cloud Run service and checks it's live, and does the same for `auth/` (the `auth` service, deployed as `auth-deploy`). A failed deploy rolls back to the last healthy revision.
 
 The workflow won't apply a plan that **deletes or replaces** anything; removing a game or re-creating a domain mapping, for example. In that case the run fails and says what it would delete. To go ahead, run the workflow by hand (Actions → Deploy → Run workflow) with **allow_destroy** ticked.
 

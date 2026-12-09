@@ -59,6 +59,38 @@ jobs:
           docker logs site
           exit 1
 
+  auth-test:
+    name: Test agent sign-in service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: auth
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npm test
+
+      # With no secrets it must still start: /healthz answers, the rest 503.
+      - name: Container starts, and answers 503 until it's set up
+        run: |
+          docker build -t auth:ci .
+          docker run -d --name auth -p 8081:8080 auth:ci
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8081/healthz | grep -q '"ok":true'; then
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/oauth/token)
+              [ "$code" = "503" ] && exit 0
+              echo "expected 503, got $code"; docker logs auth; exit 1
+            fi
+            sleep 1
+          done
+          docker logs auth
+          exit 1
+
   # scripts/new-game.sh and its template aren't used by the site, so check here
   # that a freshly generated game still passes its own tests and smoke test.
   new-game-template:
@@ -152,7 +184,7 @@ jobs:
 
   apply:
     name: Terraform apply
-    needs: [ site-test, terraform-check ]
+    needs: [ site-test, auth-test, terraform-check ]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     # Applies take a few minutes. Without this, one stuck retrying an API call
@@ -273,4 +305,60 @@ jobs:
           fi
           echo "Rolling back to $PREV_REV"
           gcloud run services update-traffic $SERVICE_NAME --region="$REGION" --project="$PROJECT_ID" \
+            --to-revisions="$PREV_REV=100"
+
+  deploy-auth:
+    name: Deploy agent sign-in service
+    needs: apply
+    runs-on: ubuntu-latest
+    env:
+      AUTH_SERVICE: auth
+      AUTH_REPOSITORY: auth
+      # terraform/auth.tf: may only deploy the auth service, from this repo's
+      # default branch.
+      AUTH_DEPLOY_ACCOUNT: auth-deploy@bartenders-464918.iam.gserviceaccount.com
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.AUTH_DEPLOY_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker $REGION-docker.pkg.dev --quiet
+          IMAGE_URI=$REGION-docker.pkg.dev/$PROJECT_ID/$AUTH_REPOSITORY/$AUTH_SERVICE:${{ github.sha }}
+          docker build -t $IMAGE_URI auth
+          docker push $IMAGE_URI
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        run: |
+          gcloud run deploy $AUTH_SERVICE \
+            --image="$REGION-docker.pkg.dev/$PROJECT_ID/$AUTH_REPOSITORY/$AUTH_SERVICE:${{ github.sha }}" \
+            --region="$REGION" --project="$PROJECT_ID" --quiet
+
+      - name: Verify deployment
+        run: |
+          URL=$(gcloud run services describe $AUTH_SERVICE --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)')
+          curl -fsS "$URL/healthz" | grep -q '"ok":true' || { echo "Service did not answer /healthz"; exit 1; }
+          echo "Deployment verified at $URL"
+
+      - name: Roll back on failure
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          FAILED_REV=$(gcloud run services describe $AUTH_SERVICE --region="$REGION" --project="$PROJECT_ID" \
+            --format='value(status.latestCreatedRevisionName)')
+          PREV_REV=$(gcloud run revisions list --service="$AUTH_SERVICE" --region="$REGION" --project="$PROJECT_ID" \
+            --filter="status.conditions.type:Ready AND status.conditions.status:True AND metadata.name!=$FAILED_REV" \
+            --sort-by="~metadata.creationTimestamp" --limit=1 --format='value(metadata.name)')
+          if [ -z "$PREV_REV" ]; then
+            echo "No previous healthy revision to roll back to"
+            exit 1
+          fi
+          echo "Rolling back to $PREV_REV"
+          gcloud run services update-traffic $AUTH_SERVICE --region="$REGION" --project="$PROJECT_ID" \
             --to-revisions="$PREV_REV=100"

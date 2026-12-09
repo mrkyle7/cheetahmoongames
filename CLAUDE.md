@@ -34,3 +34,15 @@ The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terrafo
 Reading each game's storage from the home page is a shortcut, not the ideal design. The tidy way is for each game to answer "this player's games and whose turn it is" itself (an endpoint on the game, which owns its own rules and storage, and no copy of them here). It's done this way only because calling the games would **wake their Cloud Run services** (and Bartenders and Bezique can take a long time to start), so the home page would be slow or time out. If the games ever stay warm, or the list is kept somewhere shared (say, a small table the games update as turns change), move to that and delete the copied rules and the extra access in `site.tf`.
 
 Supabase projects can also take a minute to wake, so a source is never waited on for long: `/api/my-games` answers with what's ready and marks the rest "pending", the slow source keeps retrying in the background, and the page keeps asking until every game has answered. Keep that: don't make a request wait for a sleeping database.
+
+## Agent sign-in (auth/) is the one issuer for every game
+
+`auth/` is `auth.cheetahmoongames.com`, the OAuth 2.1 / Poppy authorization server every game's MCP server trusts (read **auth/README.md**). Its rules:
+
+- **One issuer, one grant per player and agent.** A game that adds an MCP server takes this issuer's tokens (listed in `oauth_resources` in `terraform/auth.tf`); it never runs its own OAuth.
+- **The player is the verified login cookie's, confirmed by Bartenders** before any grant is made. Never take an account id from a request body, query or agent.
+- **Keep it dark until switched on:** discovery answers 404 unless `POPPY_ENABLED`. Missing or bad secrets make it answer 503 but never stop it starting.
+- **Never log or return a token, key, cookie or setting value.** Errors name the setting, never its value.
+- Its storage is Bartenders' `oauth.artifacts`, reached only as role `oauth_server`; the migration and its security tests live in bartenders-of-corfu.
+- `auth/test/` runs the real provider end to end. Don't loosen a test to get green.
+
