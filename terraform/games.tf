@@ -347,6 +347,25 @@ locals {
       # Bartenders' database.
       env = merge({ SAVES_BUCKET = "${var.project_name}-the-adventure" }, local.keys_from_supabase)
     }
+
+    # The Dusty Maze: a live 3D maze for four explorers in two teams. Games
+    # are WebSocket connections and live in memory (nothing is saved), so
+    # every explorer must reach the same instance: let a connection last an
+    # hour, and let one instance hold many.
+    the-dusty-maze = {
+      name        = "the-dusty-maze"
+      subdomain   = "the-dusty-maze"
+      github_repo = "mrkyle7/the-dusty-maze"
+
+      timeout          = "3600s"
+      session_affinity = true
+      concurrency      = 1000
+      max_instances    = 1
+
+      # Its bucket (the-dusty-maze.tf): only its notification keys and devices.
+      # Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-dusty-maze" }, local.keys_from_supabase)
+    }
   }
 }
 
