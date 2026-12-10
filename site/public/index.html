@@ -59,6 +59,7 @@
         .game.flag:hover { border-color: var(--flag); }
         .game.shootout:hover { border-color: var(--shootout); }
         .game.slow:hover { border-color: #f3d36b; }
+        .game.thefootball:hover { border-color: #f5d547; }
 
         .art {
             height: 210px;
@@ -77,6 +78,8 @@
         .flag .art svg { width: 100%; height: 100%; }
         .keep .art { background: #422b15; grid-template-rows: 100%; }
         .keep .art img { width: 100%; height: 100%; object-fit: contain; }
+        .thefootball .art { background: #0b1712; }
+        .thefootball .art svg { width: 100%; height: 100%; }
         .shootout .art { background: #0b2a1a; }
         .shootout .art svg { width: 100%; height: 100%; }
         .slow .art { background: #0d0f1c; }
@@ -171,6 +174,7 @@
         .bezique .play { background: #1d6b45; }
         .flag .play { background: #2563eb; }
         .keep .play { background: #9b2b25; }
+        .thefootball .play { background: #1f6b3d; }
         .shootout .play { background: #c2410c; }
         .slow .play { background: #8a6410; }
         .etymon .play { background: #8a5a12; }
@@ -324,6 +328,28 @@
                     <h2>King's Keep</h2>
                     <p>Hire mercenaries, send spies after treasure and fight through the King's guards to take his throne. For 2 to 5 players, with bots to fill the seats.</p>
                     <span class="play">Play King's Keep</span>
+                </div>
+            </a>
+
+            <a class="game thefootball" href="https://the-football.cheetahmoongames.com/"
+               aria-label="Play The Football">
+                <div class="art">
+                    <!-- The game's icon: a ball on the centre spot of a floodlit pitch. -->
+                    <svg viewBox="-120 0 752 512" aria-hidden="true">
+                        <rect x="-120" width="752" height="512" fill="#1f5434"/>
+                        <path d="M-120 102h752v77h-752zM-120 256h752v77h-752z" fill="#1b4a2e"/>
+                        <path d="M-120 256h752" stroke="#e9efe6" stroke-width="14" opacity=".75"/>
+                        <circle cx="256" cy="256" r="172" fill="none" stroke="#e9efe6" stroke-width="14" opacity=".75"/>
+                        <circle cx="256" cy="256" r="118" fill="#f3efe4" stroke="#0b1712" stroke-width="12"/>
+                        <path d="m256 196 57 41-22 67h-70l-22-67z" fill="#0b1712"/>
+                        <path d="M256 196v-58M313 237l55-18M291 304l34 47M221 304l-34 47M199 237l-55-18" stroke="#0b1712" stroke-width="12"/>
+                        <path d="M220 140l36 -4 36 4M362 196l11 34-10 35M339 343l-29 22-35 9M173 343l29 22 35 9M150 196l-11 34 10 35" fill="none" stroke="#0b1712" stroke-width="12" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="body">
+                    <h2>The Football</h2>
+                    <p>A football deck-building game for two managers. Win players at auction, pick your five and outscore your rival over four rounds, through injuries and red cards. Win the league.</p>
+                    <span class="play">Play The Football</span>
                 </div>
             </a>
 

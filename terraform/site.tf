@@ -48,7 +48,7 @@ resource "google_artifact_registry_repository_iam_member" "site_run_pulls_images
 #
 # The home page lists the games a signed-in player is in the middle of, and
 # whose turn it is (site/games.js), by reading where each game keeps them.
-# Read-only: the page's account can list and read the two games' buckets, and
+# Read-only: the page's account can list and read the three games' buckets, and
 # read the secrets holding Bezique's and Bartenders' database addresses and
 # secret keys. It only ever asks for the signed-in player's own games.
 
@@ -72,6 +72,12 @@ resource "google_secret_manager_secret_iam_member" "site_reads_game_secrets" {
 
 resource "google_storage_bucket_iam_member" "site_reads_kings_keep" {
   bucket = google_storage_bucket.kings_keep.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.site_run.email}"
+}
+
+resource "google_storage_bucket_iam_member" "site_reads_the_football" {
+  bucket = google_storage_bucket.the_football.name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.site_run.email}"
 }
@@ -131,12 +137,17 @@ resource "google_cloud_run_v2_service" "site" {
       }
 
       # "Your games" at the top of the page (site/games.js) reads each game's
-      # saved tables directly, read-only: the two games kept in buckets, and
+      # saved tables directly, read-only: the three games kept in buckets, and
       # the two kept in Supabase, whose URLs and secret keys are the games'
       # own secrets (below).
       env {
         name  = "KINGS_KEEP_BUCKET"
         value = google_storage_bucket.kings_keep.name
+      }
+
+      env {
+        name  = "THE_FOOTBALL_BUCKET"
+        value = google_storage_bucket.the_football.name
       }
 
       env {

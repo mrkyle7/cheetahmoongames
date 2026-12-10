@@ -88,6 +88,24 @@ locals {
       env = merge({ GAMES_BUCKET = "${var.project_name}-kings-keep" }, local.keys_from_supabase)
     }
 
+    the-football = {
+      name        = "the-football"
+      subdomain   = "the-football"
+      github_repo = "mrkyle7/the-football"
+
+      # Tables live in memory, so both managers must reach the same instance.
+      # Each open page keeps a server-sent events stream open for updates:
+      # let one last an hour (the page reconnects after) and let one
+      # instance hold many.
+      max_instances = 1
+      timeout       = "3600s"
+      concurrency   = 1000
+
+      # Tables are saved here at the end of every turn (the-football.tf).
+      # Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-football" }, local.keys_from_supabase)
+    }
+
     football-shootout = {
       name        = "football-shootout"
       subdomain   = "football-shootout"

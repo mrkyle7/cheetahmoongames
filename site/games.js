@@ -186,6 +186,48 @@ function createMyGames({
     });
   }
 
+  // The Football keeps the same metadata on its table files as King's Keep
+  // (summary() in the-football src/rooms.js), but two managers can be due to
+  // move at once, so whose move it is is a list: `turns`.
+  const footballBucket = bucketOf('THE_FOOTBALL_BUCKET');
+  if (footballBucket) {
+    sources.push({
+      name: 'the-football',
+      title: 'The Football',
+      async fetch(player) {
+        const files = await listObjects(footballBucket, 'tables/', 'name,metadata');
+        const games = [];
+        for (const f of files) {
+          const m = f.metadata || {};
+          if (m.status !== 'playing' && m.status !== 'lobby') continue;
+          let ids;
+          let names;
+          let turns;
+          try {
+            ids = JSON.parse(m.players || '[]');
+            names = JSON.parse(m.names || '[]');
+            turns = JSON.parse(m.turns || '[]');
+          } catch {
+            continue;
+          }
+          if (!Array.isArray(ids) || !Array.isArray(names) || !Array.isArray(turns) || !ids.includes(player.id)) continue;
+          const code = f.name.slice('tables/'.length, -'.json'.length);
+          games.push({
+            id: code,
+            url: `${origin('the-football')}/r/${encodeURIComponent(code)}`,
+            with: names.filter((n) => n !== player.name),
+            yourTurn: m.status === 'playing' && turns.includes(player.id),
+            waiting: m.status === 'lobby',
+            joined: names.length,
+            max: 2, // MAX_PLAYERS in the-football src/engine.js
+            updated: Number(m.updated) || 0,
+          });
+        }
+        return games;
+      },
+    });
+  }
+
   const mermaidsBucket = bucketOf('SECRET_MERMAIDS_BUCKET');
   if (mermaidsBucket) {
     // path → { generation, game } for every saved game, so a game is read
