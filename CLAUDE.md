@@ -8,7 +8,7 @@ cd site && npm test    # unit tests (also run in CI)
 
 ## "Your games" holds secrets: keep it that way
 
-The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terraform/site.tf`) gives this **public** service the **secret keys** of Bezique's and Bartenders' Supabase projects (full read and write on their data, Bartenders' being the accounts database), and read access to the King's Keep and Secret Mermaids buckets. Each key is already held by its own game; this makes the home page a third place that holds it, so a bug here is a leak of every player's data. When touching `site/games.js`, `site/server.js`, `site/account.js` or the `site.tf` access:
+The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terraform/site.tf`) gives this **public** service the **secret keys** of Bezique's and Bartenders' Supabase projects (full read and write on their data, Bartenders' being the accounts database), and read access to the King's Keep, The Football and Secret Mermaids buckets. Each key is already held by its own game; this makes the home page a third place that holds it, so a bug here is a leak of every player's data. When touching `site/games.js`, `site/server.js`, `site/account.js` or the `site.tf` access:
 
 - **Never put a key, token or settings value in a response, header, log line, error message, thrown `Error` or test snapshot.** Errors name the table and the status, never the key or the URL's query. Don't log request headers or `init` objects.
 - **Only ever read the signed-in player's own games.** The player is the verified login cookie's `id` (`accounts.verifyCookie`), never a query string, header or body. Every games query must filter by that id. Never add a route that lists games, players or tables for anyone else, and never read a table other than `games` (and Bartenders' `users`, only for opponents' display names).
@@ -26,8 +26,9 @@ The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terrafo
 - **Bezique:** your turn is `cardsSelectableForTrick || cardsSelectableForMeld` on the player in the saved state (`src/bezique/snapshot.js`); in progress is `started && !gameOver`, and waiting to start is `!started`.
 - **Bartenders:** `latest_state.player_turn`, `latest_state.winner` and `status` (`STARTED`, or `NEW` for waiting to start) in the `games` table.
 - **King's Keep:** the object metadata its store writes (`players`, `names`, `status` (`playing`, or `lobby` for waiting to start), `turn`, `updated`: `summary()` in `src/rooms.js`).
+- **The Football:** the same object metadata as King's Keep, except whose move it is is a JSON list, `turns` (both managers pick teams at once): `summary()` in `src/rooms.js`.
 
-**When you change core game logic, the shape of what a game saves, the bucket file or metadata, or a Supabase table or column in one of these games, update `site/games.js` (and its tests) in this repo in the same piece of work, and open a pull request here too.** The maximum players it shows for each game (`max` in `site/games.js`) is copied too: King's Keep `MAX_PLAYERS`, Secret Mermaids `MAX_SEATS`, Bartenders 4, Bezique 2. Otherwise the home page shows the wrong turn, or nothing, with no error in the game itself. Each game's own CLAUDE.md says the same.
+**When you change core game logic, the shape of what a game saves, the bucket file or metadata, or a Supabase table or column in one of these games, update `site/games.js` (and its tests) in this repo in the same piece of work, and open a pull request here too.** The maximum players it shows for each game (`max` in `site/games.js`) is copied too: King's Keep `MAX_PLAYERS`, The Football `MAX_PLAYERS` (2), Secret Mermaids `MAX_SEATS`, Bartenders 4, Bezique 2. Otherwise the home page shows the wrong turn, or nothing, with no error in the game itself. Each game's own CLAUDE.md says the same.
 
 ## Reading buckets and databases directly isn't the best way
 

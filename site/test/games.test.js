@@ -6,7 +6,7 @@ const { createMyGames, mermaidsAwaiting } = require('../games.js');
 
 const ME = { id: 'me-1', name: 'Kyle' };
 const ENV = {
-  KINGS_KEEP_BUCKET: 'kk', SECRET_MERMAIDS_BUCKET: 'sm',
+  KINGS_KEEP_BUCKET: 'kk', THE_FOOTBALL_BUCKET: 'tf', SECRET_MERMAIDS_BUCKET: 'sm',
   BEZIQUE_SUPABASE_URL: 'https://bz.example', BEZIQUE_SUPABASE_KEY: 'bz-key',
   BARTENDERS_SUPABASE_URL: 'https://bt.example/', BARTENDERS_SUPABASE_KEY: 'bt-key',
 };
@@ -24,6 +24,15 @@ function world(over = {}) {
       { name: 'tables/CCCC.json', metadata: { status: 'over', players: JSON.stringify(['me-1']), names: '[]', turn: '', updated: '1' } },
       { name: 'tables/LLLL.json', metadata: { status: 'lobby', players: JSON.stringify(['me-1']), names: JSON.stringify(['Kyle', 'Bot Bo']), turn: '', updated: '3' } },
       { name: 'tables/DDDD.json', metadata: { status: 'playing', players: JSON.stringify(['y']), names: '["Y"]', turn: 'y', updated: '1' } },
+    ],
+    // The Football: like King's Keep, but `turns` lists everyone due to move.
+    tf: [
+      { name: 'tables/FAAA.json', metadata: { status: 'playing', players: JSON.stringify(['me-1', 'x']), names: JSON.stringify(['Kyle', 'Ann']), turns: JSON.stringify(['x', 'me-1']), updated: '6' } },
+      { name: 'tables/FBBB.json', metadata: { status: 'playing', players: JSON.stringify(['me-1']), names: JSON.stringify(['Kyle', 'Gaffer Bot']), turns: '[]', updated: '4' } },
+      { name: 'tables/FLLL.json', metadata: { status: 'lobby', players: JSON.stringify(['me-1']), names: JSON.stringify(['Kyle']), turns: '[]', updated: '2' } },
+      { name: 'tables/FOVR.json', metadata: { status: 'over', players: JSON.stringify(['me-1']), names: '[]', turns: '[]', updated: '1' } },
+      { name: 'tables/FXXX.json', metadata: { status: 'playing', players: JSON.stringify(['y']), names: '["Y"]', turns: '["y"]', updated: '1' } },
+      { name: 'tables/FBAD.json', metadata: { status: 'playing', players: JSON.stringify(['me-1']), names: '["Kyle"]', turns: 'not json', updated: '1' } },
     ],
     sm: {
       'games/m1.json': { generation: '1', game: { started: true, over: false, step: 'trick', trick: { order: ['z', 'me-1'], plays: [{}] }, players: [{ id: 'z', name: 'Zed' }, { id: 'me-1', name: 'Kyle' }, { id: 'bot', name: 'Bot', isBot: true }], updatedAt: 7 } },
@@ -47,6 +56,7 @@ function world(over = {}) {
     url = String(url);
     calls.push(url);
     if (url.startsWith('https://storage.googleapis.com/storage/v1/b/kk/o?')) return json({ items: w.kk });
+    if (url.startsWith('https://storage.googleapis.com/storage/v1/b/tf/o?')) return json({ items: w.tf });
     if (url.startsWith('https://storage.googleapis.com/storage/v1/b/sm/o?')) {
       return json({ items: Object.entries(w.sm).map(([name, f]) => ({ name, generation: f.generation })) });
     }
@@ -78,16 +88,21 @@ test('finds the games in progress in all four games and whose turn it is', async
   const mine = await make(world()).list(ME);
   assert.deepStrictEqual(mine.sources, {
     'kings-keep': { title: "King's Keep", status: 'ok' },
+    'the-football': { title: 'The Football', status: 'ok' },
     'secret-mermaids': { title: 'Secret Mermaids', status: 'ok' },
     bezique: { title: 'Bezique', status: 'ok' },
     bartenders: { title: 'Bartenders of Corfu', status: 'ok' },
   });
   const by = Object.fromEntries(mine.games.map((g) => [`${g.game}/${g.id}`, g]));
-  assert.deepStrictEqual(Object.keys(by).sort(), ['bartenders/g1', 'bartenders/g2', 'bartenders/g3', 'bezique/b1', 'bezique/b3', 'kings-keep/AAAA', 'kings-keep/BBBB', 'kings-keep/LLLL', 'secret-mermaids/m1', 'secret-mermaids/m3']);
+  assert.deepStrictEqual(Object.keys(by).sort(), ['bartenders/g1', 'bartenders/g2', 'bartenders/g3', 'bezique/b1', 'bezique/b3', 'kings-keep/AAAA', 'kings-keep/BBBB', 'kings-keep/LLLL', 'secret-mermaids/m1', 'secret-mermaids/m3', 'the-football/FAAA', 'the-football/FBBB', 'the-football/FLLL']);
   assert.strictEqual(by['kings-keep/AAAA'].yourTurn, true);
   assert.strictEqual(by['kings-keep/BBBB'].yourTurn, false);
   assert.deepStrictEqual(by['kings-keep/AAAA'].with, ['Ann']);
   assert.strictEqual(by['kings-keep/AAAA'].url, 'https://kings-keep.cheetahmoongames.com/r/AAAA');
+  assert.strictEqual(by['the-football/FAAA'].yourTurn, true, 'both managers due to move');
+  assert.strictEqual(by['the-football/FBBB'].yourTurn, false);
+  assert.deepStrictEqual(by['the-football/FAAA'].with, ['Ann']);
+  assert.strictEqual(by['the-football/FAAA'].url, 'https://the-football.cheetahmoongames.com/r/FAAA');
   assert.strictEqual(by['secret-mermaids/m1'].yourTurn, true);
   assert.deepStrictEqual(by['secret-mermaids/m1'].with, ['Zed']);
   assert.strictEqual(by['secret-mermaids/m1'].url, 'https://secret-mermaids.cheetahmoongames.com/game/m1');
@@ -115,6 +130,10 @@ test('games still waiting to start are listed, with who has joined', async () =>
   assert.deepStrictEqual(by['kings-keep/LLLL'].with, ['Bot Bo']);
   assert.strictEqual(by['kings-keep/LLLL'].joined, 2);
   assert.strictEqual(by['kings-keep/LLLL'].max, 5);
+  assert.strictEqual(by['the-football/FLLL'].waiting, true);
+  assert.strictEqual(by['the-football/FLLL'].yourTurn, false);
+  assert.strictEqual(by['the-football/FLLL'].joined, 1);
+  assert.strictEqual(by['the-football/FLLL'].max, 2);
   assert.deepStrictEqual(by['secret-mermaids/m3'].with, []);
   assert.strictEqual(by['secret-mermaids/m3'].joined, 1);
   assert.strictEqual(by['secret-mermaids/m3'].max, 4);
@@ -158,7 +177,7 @@ test('a database that is slow to wake is pending, keeps being tried, and then an
   // Asking again joins the attempts in progress instead of starting more.
   let last = first;
   for (let i = 0; i < 100 && Object.values(last.sources).some((s) => s.status === 'pending'); i++) last = await games.list(ME);
-  assert.deepStrictEqual(Object.values(last.sources).map((s) => s.status), ['ok', 'ok', 'ok', 'ok']);
+  assert.deepStrictEqual(Object.values(last.sources).map((s) => s.status), ['ok', 'ok', 'ok', 'ok', 'ok']);
   assert.ok(last.games.some((g) => g.game === 'bezique'));
   assert.ok(last.games.some((g) => g.game === 'bartenders'));
 });
