@@ -100,7 +100,7 @@
         .builder .art svg { width: 100%; height: 100%; }
         .spells .art { background: #2a1d4f; }
         .spells .art svg { width: 100%; height: 100%; }
-        .dusty .art { background: radial-gradient(circle at 50% 45%, #f3dfb3, #c8955a); }
+        .dusty .art { background: linear-gradient(#2b1a3d, #7a4426 60%, #c8783a); }
         .dusty .art svg { width: 100%; height: 100%; }
         .science .art { background: #0d0b26; }
         .science .art img { width: 100%; height: 100%; object-fit: cover; }
@@ -617,19 +617,34 @@
             <a class="game dusty" href="https://the-dusty-maze.cheetahmoongames.com/"
                aria-label="Play The Dusty Maze">
                 <div class="art">
-                    <!-- The game's icon: a sandy maze from above with a red diamond at its heart. -->
+                    <!-- The game's icon: a sandy maze with a red diamond at its heart, under the Cheetah Moon on a dusty evening. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
-                        <rect x="0" y="0" width="512" height="512" rx="96" fill="#e3c48d"/>
-                        <g fill="none" stroke="#2a1d14" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M96 96 H416 V416 H296"/><path d="M216 416 H96 V176"/><path d="M176 176 H336 V336 H256"/><path d="M176 176 V336"/>
+                        <circle cx="64" cy="70" r="6" fill="#fff4c8"/>
+                        <circle cx="150" cy="40" r="5" fill="#fff4c8"/>
+                        <circle cx="40" cy="190" r="4" fill="#fff4c8"/>
+                        <circle cx="212" cy="96" r="4" fill="#fff4c8"/>
+                        <circle cx="362" cy="148" r="116" fill="#f3d36b"/>
+                        <circle cx="324" cy="104" r="17" fill="#8a6410"/>
+                        <circle cx="404" cy="124" r="12" fill="#8a6410"/>
+                        <circle cx="440" cy="190" r="10" fill="#8a6410"/>
+                        <circle cx="372" cy="70" r="9" fill="#8a6410"/>
+                        <path d="M-120 396 C20 370 140 378 260 400 S500 420 632 388 V512 H-120 Z" fill="#d9a865"/>
+                        <g transform="translate(48 196) scale(0.6)">
+                        <rect x="24" y="24" width="464" height="464" rx="64" fill="#e3c48d" stroke="#2a1d14" stroke-width="22"/>
+                        <g fill="none" stroke="#2a1d14" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M96 96 H416 V416 H296"/><path d="M216 416 H96 V176"/><path d="M176 176 H336 V336 H256"/><path d="M176 176 V336"/>
                         </g>
-                        <g fill="none" stroke="#c8955a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M96 96 H416 V416 H296"/><path d="M216 416 H96 V176"/><path d="M176 176 H336 V336 H256"/><path d="M176 176 V336"/>
+                        <g fill="none" stroke="#c8955a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M96 96 H416 V416 H296"/><path d="M216 416 H96 V176"/><path d="M176 176 H336 V336 H256"/><path d="M176 176 V336"/>
                         </g>
-                        <g stroke="#2a1d14" stroke-width="10" stroke-linejoin="round">
-                            <path d="M256 214 L292 252 L256 300 L220 252 Z" fill="#ff3b4e"/><path d="M220 252 H292" fill="none"/>
+                        <g stroke="#2a1d14" stroke-width="12" stroke-linejoin="round">
+                        <path d="M256 210 L296 252 L256 304 L216 252 Z" fill="#ff3b4e"/><path d="M216 252 H296" fill="none"/>
                         </g>
-                        <circle cx="246" cy="236" r="7" fill="#fff"/>
+                        <circle cx="245" cy="234" r="8" fill="#fff"/>
+                        </g>
+                        <g fill="#f3dfb3" opacity="0.8">
+                        <circle cx="404" cy="452" r="7"/><circle cx="446" cy="430" r="5"/><circle cx="470" cy="470" r="6"/>
+                        </g>
                     </svg>
                 </div>
                 <div class="body">
