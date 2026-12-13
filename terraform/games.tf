@@ -366,6 +366,25 @@ locals {
       # Login keys from Bartenders' database.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-dusty-maze" }, local.keys_from_supabase)
     }
+
+    # The Fairies: a live 3D forest game for humans and fairies. Games are
+    # WebSocket connections and live in memory (nothing is saved), so
+    # every player must reach the same instance: let a connection last an
+    # hour, and let one instance hold many.
+    the-fairies = {
+      name        = "the-fairies"
+      subdomain   = "the-fairies"
+      github_repo = "mrkyle7/the-fairies"
+
+      timeout          = "3600s"
+      session_affinity = true
+      concurrency      = 1000
+      max_instances    = 1
+
+      # Its bucket (the-fairies.tf): only its notification keys and devices.
+      # Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-fairies" }, local.keys_from_supabase)
+    }
   }
 }
 
