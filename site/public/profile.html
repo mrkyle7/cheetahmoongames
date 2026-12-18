@@ -104,8 +104,14 @@
         .agents .who span { color: var(--muted); font-size: 14px; }
         .agents button { min-height: 44px; }
 
+        .check { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+        .check input { width: 22px; height: 22px; accent-color: var(--moon); }
+        .minutes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+
         [hidden] { display: none !important; }
     </style>
+    <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game -->
+    <script src="/break.js" defer></script>
 </head>
 <body>
     <main>
@@ -156,6 +162,31 @@
                     </label>
                     <p class="msg" id="passwordMsg" role="status" aria-live="polite"></p>
                     <button class="primary" type="submit">Change password</button>
+                </form>
+            </section>
+
+            <section class="panel" aria-labelledby="breaksTitle" id="breaks" hidden>
+                <h2 id="breaksTitle">Break reminders</h2>
+                <p class="lead">Every Cheetah Moon game reminds you to take a break after a stretch of play, counted across all the games on this device.</p>
+                <p class="lead" id="breaksManaged" hidden>A grown-up in your family looks after your break reminders, from their family page.</p>
+                <form id="breaksForm" novalidate>
+                    <label class="check"><input id="breaksOn" name="enabled" type="checkbox"> Remind me to take breaks</label>
+                    <div class="minutes">
+                        <label>Play for
+                            <span class="hint" id="playHint">minutes (5 to 240)</span>
+                            <input id="breaksPlay" name="play" type="number" inputmode="numeric" min="5" max="240" step="1" required aria-describedby="playHint">
+                        </label>
+                        <label>A break is
+                            <span class="hint" id="breakHint">minutes away (1 to 60)</span>
+                            <input id="breaksBreak" name="break" type="number" inputmode="numeric" min="1" max="60" step="1" required aria-describedby="breakHint">
+                        </label>
+                        <label>Snooze for
+                            <span class="hint" id="snoozeHint">minutes (1 to 30)</span>
+                            <input id="breaksSnooze" name="snooze" type="number" inputmode="numeric" min="1" max="30" step="1" required aria-describedby="snoozeHint">
+                        </label>
+                    </div>
+                    <p class="msg" id="breaksMsg" role="status" aria-live="polite"></p>
+                    <button class="primary" type="submit">Save break reminders</button>
                 </form>
             </section>
 
@@ -358,6 +389,56 @@
                 if (data.failed) return mark(data.field === 'current' ? f.current : f.password);
                 f.reset();
                 say(msg, 'Your password is changed. Use the new one next time you sign in.', 'done');
+            });
+
+            // Break reminders (break.js, on every game's pages): your own,
+            // unless a grown-up in your family looks after them.
+            function showBreaks(b) {
+                const f = $('breaksForm');
+                f.enabled.checked = b.enabled;
+                f.play.value = b.play;
+                f.break.value = b.break;
+                f.snooze.value = b.snooze;
+                const locked = !b.canChange;
+                $('breaksManaged').hidden = !b.managed;
+                f.querySelectorAll('input, button').forEach((el) => { el.disabled = locked; });
+                f.querySelector('.primary').hidden = locked;
+                $('breaks').hidden = false;
+                if (location.hash === '#breaks') $('breaks').scrollIntoView();
+            }
+
+            // Games keep the settings for half an hour: make them ask again.
+            function forgetBreakSettings() {
+                if (window.CheetahMoon && window.CheetahMoon.breaks) return window.CheetahMoon.breaks.refresh();
+                const domain = location.hostname.includes('.') ? '; Domain=' + location.hostname : '';
+                document.cookie = 'cm_breaks=; Max-Age=0; Path=/; SameSite=Lax' + domain;
+            }
+
+            fetch('/api/breaks').then((r) => (r.ok ? r.json() : null)).then((b) => {
+                if (b && b.signedIn) showBreaks(b);
+            }).catch(() => { /* shown once it can be read */ });
+
+            $('breaksForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const f = e.target;
+                const msg = $('breaksMsg');
+                for (const input of [f.play, f.break, f.snooze]) {
+                    if (!input.checkValidity() || !/^\d+$/.test(input.value)) {
+                        say(msg, 'Use a whole number of minutes from ' + input.min + ' to ' + input.max + '.', 'error');
+                        return mark(input);
+                    }
+                }
+                mark(null);
+                const data = await post(f, '/api/breaks', {
+                    enabled: f.enabled.checked,
+                    play: Number(f.play.value),
+                    break: Number(f.break.value),
+                    snooze: Number(f.snooze.value),
+                }, msg);
+                if (!data || data.failed) return;
+                showBreaks(data);
+                forgetBreakSettings();
+                say(msg, data.enabled ? 'Saved. You\u2019ll be reminded after ' + data.play + ' minutes of play.' : 'Saved. Break reminders are off.', 'done');
             });
 
             $('signOut').addEventListener('click', async () => {

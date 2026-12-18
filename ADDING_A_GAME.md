@@ -13,16 +13,19 @@ The example adds a game called **Snap** at `snap.cheetahmoongames.com` from the 
 
 ## 1. Create the game's repo
 
+First, know whether the game is **turn-based** or **live** (see [Turn-based or live](#turn-based-or-live)). If whoever asked for the game hasn't said, ask them: it decides what the game needs for pausing, break reminders and notifications, and the script won't run without it.
+
 From this repo, with the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`):
 
 ```sh
-scripts/new-game.sh snap --title "Snap"
+scripts/new-game.sh snap --kind live --title "Snap"
 ```
 
 This creates the private repo `mrkyle7/snap`, pushes a skeleton to `main`, and leaves a checkout in `./snap`. It first checks your checkout of this repo is up to date with `origin/master`, so the game starts from the current skeleton; `git pull` if it says it's behind. Options:
 
 | Option | Default | |
 | --- | --- | --- |
+| `--kind live` or `--kind turn-based` | none: required | Whether it's played in real time or in turns. Written into the game's `CLAUDE.md`. |
 | `--title "Snap!"` | from the name, e.g. `snap-attack` → `Snap Attack` | Display name. Letters, digits, spaces and `' ! ? . , & -`. |
 | `--subdomain snappy` | the name | Serve at `snappy.cheetahmoongames.com` instead. |
 | `--public` | private | Create a public repo. |
@@ -66,6 +69,8 @@ And every game must have these as it grows past the skeleton's placeholder page:
 - **A quit button** on every screen a player can be on once they're in a game (playing, waiting for others, the results), going back to the game's home screen (its lobby or start page). See [Quitting and pop-ups](#quitting-and-pop-ups).
 - **Pop-ups and warnings in the game's own style.** Never the browser's `alert()`, `confirm()` or `prompt()`: they look like an error from the browser, can't be styled, and block the page. The skeleton's tests fail if a page uses them. See [Quitting and pop-ups](#quitting-and-pop-ups).
 - **Notifications** for whatever happens while a player isn't looking: their turn, a friend joining their game, a game they're waiting for starting. See [Notifications](#notifications).
+- **Break reminders** on every page a player plays on: one script tag, which the skeleton starts with. See [Break reminders](#break-reminders).
+- **A pause, for a live game,** that break reminders can trigger, and no reminder mid-level. See [Turn-based or live](#turn-based-or-live).
 - **Its own storage bucket,** made with the game in step 2 even if nothing uses it yet, so saving something later (scores, records, notification keys) needs no new infrastructure. See [Give it a storage bucket](#give-it-a-storage-bucket).
 
 ## 2. Add the game in this repo
@@ -246,6 +251,31 @@ Once a player has installed a game, any link to it should open the installed app
 - `launch_handler` with `navigate-existing` reuses the game's window if it's already open, going to the link's address, instead of opening a second copy. So a link with something in it, like an invite's `?room=ABCD`, has to be read when the page loads.
 - Keep `scope` and `start_url` as `/`, so every page of the game counts as the app, and link to the game's own subdomain (`https://snap.cheetahmoongames.com/...`), never through a redirect from somewhere else.
 - iPhones and iPads can't open links in an installed web app: there, a link opens Safari. Nothing to do about that, but don't rely on it.
+
+## Turn-based or live
+
+Every game is one or the other, and `new-game.sh --kind` records which in the game's `CLAUDE.md`. When someone asks for a new game and doesn't say, ask.
+
+- **Turn-based** (Bartenders, Bezique, King's Keep, Slow Chess): players take turns and may come back hours later. It needs "it's your turn" [notifications](#notifications), and if it saves games, a source in "Your games" on the home page ([below](#your-games-on-the-home-page)). Break reminders need nothing more than the script tag: there's never a bad moment to stop.
+- **Live** (The Boxer, The Adventure, The Cars): played in real time, in levels, rounds, races or battles. Its notifications are for things like "your friend's game is starting". It must have:
+  - **A pause.** A "Pause" button (and the `P` key on a keyboard) and a paused screen that says so and has "Resume" and the quit button. Everything stops while paused: timers, enemies, the clock. With several players in one game, pausing pauses it for all of them and says who paused it; if that isn't possible (a match that can't wait), the game must hold reminders back with `busy()` instead.
+  - **Pause on a break reminder:** `window.addEventListener('cheetahmoon:pause', pauseGame)`. Stay paused when the reminder goes (`cheetahmoon:resume`): the player resumes when they're ready.
+  - **No reminder mid-level:** call `CheetahMoon.breaks.busy(true)` when a level, battle, race or round starts and `busy(false)` when it ends, so reminders come between them. It holds a reminder back for at most 10 minutes. The game can load before break.js, so guard the call: `window.CheetahMoon && CheetahMoon.breaks && CheetahMoon.breaks.busy(true)`, or set `window.CheetahMoon = { busy: true }` if it's busy before break.js loads.
+
+## Break reminders
+
+After a stretch of play with no break (30 minutes unless the player chose otherwise), every game asks the player to take one: a pop-up in the middle of the screen that has to be answered, with "Take a break", "5 more minutes" and "Keep playing", and a link to change the settings. Five minutes away from every game is a break and starts the clock again. The time carries on from one game to the next in the same browser, and the home page counts too.
+
+- **Every page a player plays on loads it** (the skeleton's `public/index.html` does; its tests check every page):
+
+  ```html
+  <script src="https://cheetahmoongames.com/break.js" defer></script>
+  ```
+
+  It's served by the home page (`site/public/break.js`), so a fix reaches every game within the hour without touching them. It counts play only while the page is shown, in focus and touched in the last 5 minutes, keeps the stretch in a cookie for the whole site (`cm_play`), and asks the home page for the player's settings at most every half hour (`/api/breaks`). It sends nothing while they play.
+- **Settings.** Grown-ups change theirs on `https://cheetahmoongames.com/profile#breaks`: on or off, minutes of play, how long a break is, the snooze. A child's (a child account, or any account linked to a parent) are set by their parent on `/family`, who also chooses whether they can skip a break. A child who can't gets a minute's warning and one snooze, then the screen is covered until the break's over. The settings are kept in Bartenders (`app/breaks.py`).
+- **Live games** pause and tell it when they're mid-level: see [Turn-based or live](#turn-based-or-live).
+- **Don't** draw your own version, hide or restyle it, or stop it loading. A game page with a Content-Security-Policy must allow scripts and `fetch` from `https://cheetahmoongames.com`.
 
 ## Quitting and pop-ups
 

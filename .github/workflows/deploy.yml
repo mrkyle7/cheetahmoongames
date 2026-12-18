@@ -104,7 +104,7 @@ jobs:
           node-version: 22
 
       - name: Generate a game
-        run: scripts/new-game.sh ci-check --title "CI Check & Co's Game!" --no-github --dir "$RUNNER_TEMP/ci-check"
+        run: scripts/new-game.sh ci-check --kind live --title "CI Check & Co's Game!" --no-github --dir "$RUNNER_TEMP/ci-check"
 
       - name: Its tests pass and its container serves the page
         working-directory: ${{ runner.temp }}/ci-check

@@ -2,6 +2,10 @@
 
 The Cheetah Moon Games home page (`site/`), the shared sign-in, and the Terraform for every game's infrastructure (`terraform/`). Read **ADDING_A_GAME.md** and README.md before changing how games get onto the site.
 
+**When asked for a new game, find out whether it's turn-based or live** before starting it (`scripts/new-game.sh --kind`); ask if the request doesn't say. Live games need a pause and the break reminder hooks; turn-based games need "your turn" notifications ("Turn-based or live" in ADDING_A_GAME.md).
+
+**Break reminders** (`site/public/break.js`, `site/breaks.js`, served at `/break.js` and `/api/breaks`) are loaded by every game's pages, so a change there changes every game at once: keep `site/test/break.test.js` passing, keep it free of dependencies and old-browser safe, and never make it wait on Bartenders. The settings live in Bartenders (`app/breaks.py`).
+
 ```sh
 cd site && npm test    # unit tests (also run in CI)
 ```

@@ -4,9 +4,9 @@
 # pre-filled with the game's names, and a CLAUDE.md that points future Claude
 # sessions at ADDING_A_GAME.md.
 #
-#   scripts/new-game.sh snap
-#   scripts/new-game.sh snap --title "Snap!" --public
-#   scripts/new-game.sh snap --no-github        # just write the skeleton to ./snap
+#   scripts/new-game.sh snap --kind live
+#   scripts/new-game.sh snap --kind turn-based --title "Snap!" --public
+#   scripts/new-game.sh snap --kind live --no-github   # just write the skeleton to ./snap
 #
 # Needs git, and the GitHub CLI (gh) signed in, unless --no-github.
 # It doesn't touch Google Cloud or this repo: adding the game's games.tf entry
@@ -21,10 +21,16 @@ GAMES_TF="$REPO_ROOT/terraform/games.tf"
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/new-game.sh <name> [options]
+Usage: scripts/new-game.sh <name> --kind live|turn-based [options]
 
   <name>              Service, registry and repo name: lower case letters, digits
                       and hyphens, starting with a letter, at most 23 characters.
+  --kind live         Played in real time (levels, rounds, battles): it needs a
+                      pause, and tells break reminders when it's mid-level.
+  --kind turn-based   Players take turns, and may come back hours later: it needs
+                      "your turn" notifications.
+                      Required: ask whoever wants the game if you don't know.
+                      See "Turn-based or live" in ADDING_A_GAME.md.
 
 Options:
   --title "Title"     Display name (default: from <name>, e.g. snap-attack → Snap Attack).
@@ -42,6 +48,7 @@ USAGE
 die() { echo "error: $*" >&2; exit 1; }
 
 NAME=""
+KIND=""
 TITLE=""
 SUBDOMAIN=""
 OWNER="mrkyle7"
@@ -53,6 +60,7 @@ ALLOW_STALE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
+    --kind) [ $# -ge 2 ] || die "--kind needs a value"; KIND="$2"; shift 2 ;;
     --title) [ $# -ge 2 ] || die "--title needs a value"; TITLE="$2"; shift 2 ;;
     --subdomain) [ $# -ge 2 ] || die "--subdomain needs a value"; SUBDOMAIN="$2"; shift 2 ;;
     --owner) [ $# -ge 2 ] || die "--owner needs a value"; OWNER="$2"; shift 2 ;;
@@ -66,6 +74,11 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$NAME" ] || { usage >&2; exit 1; }
+case "$KIND" in
+  live|turn-based) ;;
+  "") usage >&2; die "say whether the game is --kind live or --kind turn-based (ask if you don't know)" ;;
+  *) die "--kind must be live or turn-based, not '$KIND'" ;;
+esac
 SUBDOMAIN="${SUBDOMAIN:-$NAME}"
 DIR="${DIR:-./$NAME}"
 if [ -z "$TITLE" ]; then
@@ -141,6 +154,7 @@ find "$DIR" -type f ! -name '*.png' -print0 | while IFS= read -r -d '' f; do
     -e "s|__SUBDOMAIN__|$T_SUB|g" \
     -e "s|__OWNER__|$T_OWNER|g" \
     -e "s|__INITIAL__|$T_INITIAL|g" \
+    -e "s|__KIND__|$KIND|g" \
     "$f"
   rm -f "$f.bak"
 done
@@ -197,5 +211,6 @@ Next steps (details in ADDING_A_GAME.md):
    usually 15-60 minutes after the DNS record appears.
 
 To build the game with Claude, open a session in $DIR: its CLAUDE.md points
-there to ADDING_A_GAME.md and has the checklist for getting it live.
+there to ADDING_A_GAME.md and has the checklist for getting it live. It's a
+$KIND game: see "Turn-based or live" in ADDING_A_GAME.md for what that needs.
 NEXT
