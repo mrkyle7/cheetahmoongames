@@ -166,8 +166,17 @@ function createAccounts({
   // A login cookie from before sharing is host-only on this domain. Clear it
   // before the shared one is set, so the player holds a single cookie.
   function withLegacyCleared(setCookies) {
-    if (!cookieDomain) return setCookies;
-    return [`${COOKIE_NAME}=""; Max-Age=0; Path=/; SameSite=Lax`, ...setCookies];
+    if (!cookieDomain) return [...setCookies, ...breaksCleared()];
+    return [`${COOKIE_NAME}=""; Max-Age=0; Path=/; SameSite=Lax`, ...setCookies, ...breaksCleared()];
+  }
+
+  // break.js keeps the player's break reminder settings in a cookie for half
+  // an hour. When the player changes (signing in or out, a parent switching
+  // to their child), it's cleared so the new player's are fetched.
+  function breaksCleared() {
+    const cleared = ['cm_breaks=; Max-Age=0; Path=/; SameSite=Lax'];
+    if (cookieDomain) cleared.push(`cm_breaks=; Domain=${cookieDomain}; Max-Age=0; Path=/; SameSite=Lax`);
+    return cleared;
   }
 
   // Where a freshly signed-in player goes: `next`, unless Bartenders says the
@@ -306,7 +315,7 @@ function createAccounts({
     }
     const cleared = [`${COOKIE_NAME}=""; Max-Age=0; Path=/; SameSite=Lax`];
     if (cookieDomain) cleared.push(`${COOKIE_NAME}=""; Domain=${cookieDomain}; Max-Age=0; Path=/; SameSite=Lax`);
-    return send(200, { ok: true }, { 'Set-Cookie': [...setCookies, ...cleared] });
+    return send(200, { ok: true }, { 'Set-Cookie': [...setCookies, ...cleared, ...breaksCleared()] });
   }
 
   // `?next=` is checked the same way as when signing in, for the login page's

@@ -11,6 +11,8 @@
 //                (public/family.html)
 //   /api/family/*  the links between them, kept by Bartenders (see family.js)
 //   /api/account/*  accounts, shared by every game (see account.js)
+//   /api/breaks  the signed-in player's break reminder settings (see breaks.js)
+//   /break.js    break reminders, loaded by every game's pages (public/break.js)
 //   /api/my-games  the games the signed-in player is in, and whose turn it is
 //                (see games.js)
 //   /assets/*    its images and icons
@@ -30,6 +32,7 @@ const path = require('path');
 const { createAccounts, readJson, loginCookieValue } = require('./account');
 const { createFamily } = require('./family');
 const { createMyGames } = require('./games');
+const { createBreaks } = require('./breaks');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
@@ -117,7 +120,7 @@ function serveFile(req, res, filePath, extraHeaders) {
 }
 
 // The routes games' pages call from their own subdomains (see above).
-const GAME_ROUTES = new Set(['/api/account/me', '/api/account/switch', '/api/account/switch-back', '/api/account/logout', '/api/family']);
+const GAME_ROUTES = new Set(['/api/breaks', '/api/account/me', '/api/account/switch', '/api/account/switch-back', '/api/account/logout', '/api/family']);
 
 // The origin of one of the site's games (https://<game>.<cookie domain>), or
 // null. Locally (no cookie domain), games on localhost.
@@ -138,6 +141,13 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
     bartendersUrl, cookieDomain, googleClientId, fetchImpl, keysDbUrl, keysDbKey,
   });
   const family = createFamily({
+    upstream: accounts.upstream,
+    available: Boolean(bartendersUrl),
+    readJson,
+    cookieOf: loginCookieValue,
+  });
+
+  const breaks = createBreaks({
     upstream: accounts.upstream,
     available: Boolean(bartendersUrl),
     readJson,
@@ -248,6 +258,15 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
       return;
     }
 
+    if (p === '/break.js' && read) {
+      // Every game loads it: cached a while, so a fix reaches them within the hour.
+      return serveFile(req, res, path.join(PUBLIC_DIR, 'break.js'), {
+        'Cache-Control': 'public, max-age=3600',
+        'Access-Control-Allow-Origin': '*',
+      });
+    }
+
+    if (breaks.handle(req, res, url, send)) return;
     if (accounts.handle(req, res, url, send)) return;
     if (family.handle(req, res, url, send)) return;
 

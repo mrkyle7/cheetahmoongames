@@ -20,6 +20,9 @@
 //   POST /api/family/child     { name }: make a child account (no email or
 //                              password; the parent switches to it, through
 //                              /api/account/switch, to let them play)
+//   POST /api/family/breaks    { id, enabled, play, break, snooze, canDismiss }:
+//                              a parent sets a child's break reminders (break.js);
+//                              GET /api/family shows each child's as `breaks`
 //   GET  /api/family/children  your children, for games ({ children: [{ id, name }] }):
 //                              games' auth.js asks this with the player's cookie
 
@@ -31,6 +34,7 @@ const ROUTES = {
   'POST /api/family/answer': '/v1/family/answer',
   'POST /api/family/remove': '/v1/family/remove',
   'POST /api/family/child': '/v1/family/child',
+  'POST /api/family/breaks': '/v1/family/breaks',
 };
 const UNAVAILABLE = "That didn't work. Please try again in a minute.";
 

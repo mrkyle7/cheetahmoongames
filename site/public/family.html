@@ -108,10 +108,19 @@
         .game h4 { margin: 10px 0 4px; font-size: 15px; }
         .game ul { margin: 0; padding-left: 20px; color: var(--muted); }
         .game li { margin: 2px 0; }
+        .breaks { margin: 4px 0 12px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+        .breaks summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+        .breaks summary:focus-visible { outline: 3px solid var(--moon); outline-offset: 2px; }
+        .breaks form { margin-top: 10px; }
+        .breaks .check { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+        .breaks .check input { width: 22px; height: 22px; accent-color: var(--moon); }
+        .minutes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
         .empty { color: var(--muted); margin: 0; }
 
         [hidden] { display: none !important; }
     </style>
+    <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game -->
+    <script src="/break.js" defer></script>
 </head>
 <body>
     <main>
@@ -250,6 +259,87 @@
                 return b;
             }
 
+            // A child's break reminders (break.js, on every game's pages),
+            // which their parents look after.
+            let breakForms = 0;
+            function breaksBox(child) {
+                const b = child.breaks || { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true };
+                const n = ++breakForms;
+                const box = el('details', undefined, 'breaks');
+                const summary = el('summary', 'Break reminders: ' + (b.enabled ? 'after ' + b.play + ' minutes' : 'off'));
+                box.append(summary);
+                const form = el('form');
+                form.noValidate = true;
+                function check(name, label, value) {
+                    const l = el('label', undefined, 'check');
+                    const i = el('input');
+                    i.type = 'checkbox'; i.name = name; i.checked = value;
+                    l.append(i, ' ' + label);
+                    return l;
+                }
+                function minutes(name, label, hint, min, max, value) {
+                    const l = el('label', label);
+                    const h = el('span', hint, 'hint');
+                    h.id = 'b' + n + name;
+                    const i = el('input');
+                    Object.assign(i, { type: 'number', name, min, max, step: 1, value, required: true, inputMode: 'numeric' });
+                    i.setAttribute('aria-describedby', h.id);
+                    l.append(h, i);
+                    return l;
+                }
+                const grid = el('div', undefined, 'minutes');
+                grid.append(
+                    minutes('play', 'Play for', 'minutes (5 to 240)', 5, 240, b.play),
+                    minutes('break', 'A break is', 'minutes away (1 to 60)', 1, 60, b.break),
+                    minutes('snooze', 'Snooze for', 'minutes (1 to 30)', 1, 30, b.snooze),
+                );
+                const msg = el('p', undefined, 'msg');
+                msg.setAttribute('role', 'status');
+                msg.setAttribute('aria-live', 'polite');
+                const save = el('button', 'Save ' + child.name + "'s reminders", 'primary');
+                save.type = 'submit';
+                form.append(
+                    check('enabled', 'Remind ' + child.name + ' to take breaks', b.enabled),
+                    grid,
+                    check('canDismiss', child.name + ' can skip a break (without this they get one snooze, then the games wait until the break is over)', b.canDismiss),
+                    msg, save,
+                );
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    msg.className = 'msg'; msg.textContent = '';
+                    for (const input of [form.play, form.break, form.snooze]) {
+                        if (!input.checkValidity() || !/^\d+$/.test(input.value)) {
+                            msg.className = 'msg error';
+                            msg.textContent = 'Use a whole number of minutes from ' + input.min + ' to ' + input.max + '.';
+                            input.focus();
+                            return;
+                        }
+                    }
+                    save.disabled = true;
+                    try {
+                        const v = await api('/api/family/breaks', {
+                            id: child.id,
+                            enabled: form.enabled.checked,
+                            play: Number(form.play.value),
+                            break: Number(form.break.value),
+                            snooze: Number(form.snooze.value),
+                            canDismiss: form.canDismiss.checked,
+                        });
+                        if (!v) return;
+                        summary.textContent = 'Break reminders: ' + (form.enabled.checked ? 'after ' + form.play.value + ' minutes' : 'off');
+                        msg.className = 'msg done';
+                        msg.textContent = 'Saved. It applies on ' + child.name + "'s devices within half an hour.";
+                    } catch (err) {
+                        msg.className = 'msg error';
+                        msg.textContent = err.message;
+                    } finally {
+                        save.disabled = false;
+                    }
+                });
+                box.append(form);
+                return box;
+            }
+
             async function showChild(child) {
                 const panel = el('section', undefined, 'panel child');
                 panel.append(el('h2', child.name));
@@ -279,6 +369,7 @@
                 words.style.display = 'inline-block';
                 words.style.margin = '0 0 10px';
                 panel.append(words);
+                panel.append(breaksBox(child));
                 const holder = el('div');
                 holder.append(el('p', 'Loading their games…', 'empty'));
                 panel.append(holder);

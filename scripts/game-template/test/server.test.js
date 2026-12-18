@@ -117,3 +117,18 @@ test('no browser alert, confirm or prompt boxes', () => {
     assert.doesNotMatch(text, /(^|[^.\w])(window\.)?(alert|confirm|prompt)\s*\(/m, `${path.basename(file)} uses a browser pop-up`);
   }
 });
+
+// Every page a player plays on loads the site's break reminders
+// (ADDING_A_GAME.md, "Break reminders"). offline.html is shown with no
+// connection, so it can't.
+test('every page loads the break reminders', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', 'public');
+  const pages = fs.readdirSync(dir).filter((f) => f.endsWith('.html') && f !== 'offline.html');
+  assert.ok(pages.length > 0);
+  for (const page of pages) {
+    const text = fs.readFileSync(path.join(dir, page), 'utf8');
+    assert.match(text, /<script src="https:\/\/cheetahmoongames\.com\/break\.js" defer><\/script>/, `${page} doesn't load break.js`);
+  }
+});
