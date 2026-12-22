@@ -396,6 +396,18 @@ locals {
       # (the-cook.tf). Login keys from Bartenders' database.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-cook" }, local.keys_from_supabase)
     }
+
+    the-shapeshifter = {
+      name        = "the-shapeshifter"
+      subdomain   = "the-shapeshifter"
+      github_repo = "mrkyle7/the-shapeshifter"
+
+      # A one-player stealth game that runs in the player's browser: nothing is
+      # shared between players, so the defaults do. Progress is kept on the
+      # player's device; its bucket is made now, ready for saving it against
+      # their account later (the-shapeshifter.tf).
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-shapeshifter" }, local.keys_from_supabase)
+    }
   }
 }
 
