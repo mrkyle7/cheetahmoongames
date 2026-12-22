@@ -385,6 +385,17 @@ locals {
       # Login keys from Bartenders' database.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-fairies" }, local.keys_from_supabase)
     }
+
+    the-cook = {
+      name        = "the-cook"
+      subdomain   = "the-cook"
+      github_repo = "mrkyle7/the-cook"
+
+      # A one-player cooking game: nothing is shared between players, so the
+      # defaults do. Its bucket is made now, ready for saving players' days later
+      # (the-cook.tf). Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-cook" }, local.keys_from_supabase)
+    }
   }
 }
 
