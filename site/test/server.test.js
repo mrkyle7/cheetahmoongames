@@ -182,9 +182,8 @@ test('/api/my-games needs a signed-in player', async () => {
 test('every new game card has the Cheetah Moon in its art', async () => {
   // Cards from before this was checked. Some show the Moon without the class,
   // some have none. Take one off when its art is redone; never add a new game.
-  const OLDER = ['bartenders', 'boxer', 'bezique', 'flag', 'keep', 'thefootball', 'shootout', 'slow', 'hideseek', 'fishtales',
-    'mermaids', 'cars', 'pirates', 'builder', 'spells', 'dusty', 'fairies', 'cook', 'shapeshifter', 'microracer', 'science',
-    'shapes', 'etymon', 'guess', 'mylife', 'adventure', 'leaves'];
+  const OLDER = ['flag', 'fishtales', 'mermaids', 'cars', 'pirates', 'builder', 'spells', 'dusty', 'fairies', 'shapeshifter',
+    'microracer', 'shapes', 'etymon', 'guess', 'mylife', 'adventure', 'leaves'];
   await withServer(ENV, async (get) => {
     const html = (await get('GET', '/')).body.replace(/<!--[\s\S]*?-->/g, '');
     const cards = [...html.matchAll(/<a class="game ([\w-]+)"[\s\S]*?<\/a>/g)];
