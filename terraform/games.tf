@@ -419,6 +419,16 @@ locals {
       # between players, so the defaults do. Its bucket is in micro-racer.tf.
       env = merge({ GAMES_BUCKET = "${var.project_name}-micro-racer" }, local.keys_from_supabase)
     }
+
+    the-elf = {
+      name        = "the-elf"
+      subdomain   = "the-elf"
+      github_repo = "mrkyle7/the-elf"
+
+      # A one-player game that runs in the player's browser: nothing is shared
+      # between players, so the defaults do. Its bucket is in the-elf.tf.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-elf" }, local.keys_from_supabase)
+    }
   }
 }
 
