@@ -68,6 +68,10 @@
             overflow: hidden;
         }
 
+        /* The Cheetah Moon over a card whose art is a picture. */
+        .bartenders .art, .keep .art, .science .art { position: relative; }
+        .game .art svg.over { position: absolute; top: 14px; right: 16px; width: 58px; height: 58px; }
+        .bartenders .art svg.over { left: 16px; right: auto; }
         .bartenders .art { background: #2a1a0d; }
         .bartenders .art img { width: 100%; height: 100%; object-fit: cover; }
         .boxer .art { background: linear-gradient(180deg, #111726, #1d4a66); }
@@ -108,7 +112,7 @@
         .cook .art svg { width: 100%; height: 100%; }
         .shapeshifter .art { background: linear-gradient(#16202e, #0a0d12); }
         .shapeshifter .art svg { width: 100%; height: 100%; }
-        .elf .art { background: #1f7a4c; }
+        .elf .art { background: #1b1440; }
         .elf .art svg { width: 100%; height: 100%; }
         .party .art { background: #5a3aa0; }
         .party .art svg { width: 100%; height: 100%; }
@@ -269,6 +273,16 @@
                aria-label="Play Bartenders of Corfu">
                 <div class="art">
                     <img src="/assets/bartenders.jpg" alt="" width="640" height="640">
+                    <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="256" cy="256" r="200" fill="#f3d36b" stroke="#3a1a0a" stroke-width="30"/>
+                          <circle cx="188" cy="178" r="34" fill="#8a6410"/>
+                          <circle cx="300" cy="149" r="24" fill="#8a6410"/>
+                          <circle cx="134" cy="285" r="27" fill="#8a6410"/>
+                          <circle cx="246" cy="276" r="32" fill="#8a6410"/>
+                          <circle cx="193" cy="378" r="24" fill="#8a6410"/>
+                        </g>
+                    </svg>
                 </div>
                 <div class="body">
                     <h2>Bartenders of Corfu</h2>
@@ -281,6 +295,14 @@
                aria-label="Play The Boxer">
                 <div class="art">
                     <svg viewBox="0 0 200 150" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="166" cy="32" r="20" fill="#f3d36b"/>
+                          <circle cx="159.2" cy="24.2" r="3.4" fill="#8a6410"/>
+                          <circle cx="170.4" cy="21.3" r="2.4" fill="#8a6410"/>
+                          <circle cx="153.8" cy="34.9" r="2.7" fill="#8a6410"/>
+                          <circle cx="165" cy="34" r="3.2" fill="#8a6410"/>
+                          <circle cx="159.7" cy="44.2" r="2.4" fill="#8a6410"/>
+                        </g>
                         <rect x="10" y="118" width="180" height="10" rx="3" fill="#2a3a55"/>
                         <path d="M60 58c0-20 16-34 38-34h14c22 0 34 16 34 36v22c0 24-18 40-42 40h-10c-20 0-34-14-34-34z" fill="#e2464b"/>
                         <path d="M60 64c-10 0-18 8-18 18s8 18 18 18" fill="none" stroke="#b8262c" stroke-width="12" stroke-linecap="round"/>
@@ -301,6 +323,14 @@
                 <div class="art">
                     <!-- A bezique: the queen of spades and the jack of diamonds. -->
                     <svg viewBox="0 0 200 150" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="170" cy="24" r="19" fill="#f3d36b"/>
+                          <circle cx="163.5" cy="16.6" r="3.2" fill="#8a6410"/>
+                          <circle cx="174.2" cy="13.8" r="2.3" fill="#8a6410"/>
+                          <circle cx="158.4" cy="26.8" r="2.5" fill="#8a6410"/>
+                          <circle cx="169.1" cy="25.9" r="3" fill="#8a6410"/>
+                          <circle cx="164" cy="35.6" r="2.3" fill="#8a6410"/>
+                        </g>
                         <g transform="rotate(-12 80 80)">
                             <rect x="48" y="22" width="64" height="96" rx="7" fill="#fbfaf5" stroke="#c9c4b3" stroke-width="1.5"/>
                             <text x="56" y="44" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#15171c">Q</text>
@@ -346,6 +376,16 @@
                 <div class="art">
                     <!-- The game's icon: a gold crown on the keep's red tower. -->
                     <img src="/assets/kings-keep.png" alt="" width="420" height="420">
+                    <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="256" cy="256" r="200" fill="#f3d36b" stroke="#000" stroke-width="30"/>
+                          <circle cx="188" cy="178" r="34" fill="#8a6410"/>
+                          <circle cx="300" cy="149" r="24" fill="#8a6410"/>
+                          <circle cx="134" cy="285" r="27" fill="#8a6410"/>
+                          <circle cx="246" cy="276" r="32" fill="#8a6410"/>
+                          <circle cx="193" cy="378" r="24" fill="#8a6410"/>
+                        </g>
+                    </svg>
                 </div>
                 <div class="body">
                     <h2>King's Keep</h2>
@@ -367,6 +407,14 @@
                         <path d="m256 196 57 41-22 67h-70l-22-67z" fill="#0b1712"/>
                         <path d="M256 196v-58M313 237l55-18M291 304l34 47M221 304l-34 47M199 237l-55-18" stroke="#0b1712" stroke-width="12"/>
                         <path d="M220 140l36 -4 36 4M362 196l11 34-10 35M339 343l-29 22-35 9M173 343l29 22 35 9M150 196l-11 34 10 35" fill="none" stroke="#0b1712" stroke-width="12" stroke-linejoin="round"/>
+                        <g class="cheetah-moon">
+                          <circle cx="512" cy="92" r="60" fill="#f3d36b"/>
+                          <circle cx="492" cy="69" r="10" fill="#8a6410"/>
+                          <circle cx="525" cy="60" r="7" fill="#8a6410"/>
+                          <circle cx="475" cy="101" r="8" fill="#8a6410"/>
+                          <circle cx="509" cy="98" r="10" fill="#8a6410"/>
+                          <circle cx="493" cy="129" r="7" fill="#8a6410"/>
+                        </g>
                     </svg>
                 </div>
                 <div class="body">
@@ -381,6 +429,14 @@
                 <div class="art">
                     <!-- The game's icon: a ball in the top corner of the net. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="-8" cy="92" r="60" fill="#f3d36b"/>
+                          <circle cx="-28" cy="69" r="10" fill="#8a6410"/>
+                          <circle cx="5" cy="60" r="7" fill="#8a6410"/>
+                          <circle cx="-45" cy="101" r="8" fill="#8a6410"/>
+                          <circle cx="-11" cy="98" r="10" fill="#8a6410"/>
+                          <circle cx="-27" cy="129" r="7" fill="#8a6410"/>
+                        </g>
                         <rect x="-120" y="356" width="752" height="156" fill="#2f8f46"/>
                         <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="6">
                             <path d="M108 140v216M156 140v216M204 140v216M252 140v216M300 140v216M348 140v216M396 140v216"/>
@@ -404,6 +460,14 @@
                 <div class="art">
                     <!-- The game's icon: a chess clock with a pawn waiting on top. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="500" cy="96" r="64" fill="#f3d36b"/>
+                          <circle cx="478" cy="71" r="11" fill="#8a6410"/>
+                          <circle cx="514" cy="62" r="8" fill="#8a6410"/>
+                          <circle cx="461" cy="105" r="9" fill="#8a6410"/>
+                          <circle cx="497" cy="102" r="10" fill="#8a6410"/>
+                          <circle cx="480" cy="135" r="8" fill="#8a6410"/>
+                        </g>
                         <rect x="150" y="150" width="70" height="34" rx="8" fill="#a6acc8"/>
                         <rect x="292" y="168" width="70" height="16" rx="6" fill="#a6acc8"/>
                         <rect x="70" y="180" width="372" height="236" rx="40" fill="#f3d36b"/>
@@ -427,6 +491,14 @@
                 <div class="art">
                     <!-- The game's icon: a kid peeking over a bush, with a hiding-spot star. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="24" cy="96" r="60" fill="#f3d36b" stroke="#2b2340" stroke-width="10"/>
+                          <circle cx="4" cy="73" r="10" fill="#8a6410"/>
+                          <circle cx="37" cy="64" r="7" fill="#8a6410"/>
+                          <circle cx="-13" cy="105" r="8" fill="#8a6410"/>
+                          <circle cx="21" cy="102" r="10" fill="#8a6410"/>
+                          <circle cx="5" cy="133" r="7" fill="#8a6410"/>
+                        </g>
                         <rect x="-120" y="440" width="752" height="72" fill="#3fa34d"/>
                         <circle cx="256" cy="268" r="118" fill="#ffd7b5" stroke="#2b2340" stroke-width="14"/>
                         <path d="M142 250c0-78 50-124 114-124s114 46 114 124c-30-38-70-52-114-52s-84 14-114 52z" fill="#6b3e26" stroke="#2b2340" stroke-width="14" stroke-linejoin="round"/>
@@ -707,6 +779,14 @@
                     <!-- The game's icon: a frying pan under a cook's hat. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
   <rect width="512" height="512" fill="#1d6f73"/>
+  <g class="cheetah-moon">
+    <circle cx="500" cy="90" r="62" fill="#f3d36b"/>
+    <circle cx="479" cy="66" r="11" fill="#8a6410"/>
+    <circle cx="514" cy="57" r="8" fill="#8a6410"/>
+    <circle cx="462" cy="99" r="8" fill="#8a6410"/>
+    <circle cx="497" cy="96" r="10" fill="#8a6410"/>
+    <circle cx="480" cy="128" r="8" fill="#8a6410"/>
+  </g>
   <path d="M160 226v-46c-62-10-62-92 6-84 22-54 110-54 128-2 52-24 116 16 100 70-8 20-20 30-34 32v30Z" fill="#fff"/>
   <path d="M160 206c56 18 144 18 200 0v34c-56 16-144 16-200 0Z" fill="#dfe8ea"/>
   <path d="M352 338h104" stroke="#33211a" stroke-width="34" stroke-linecap="round"/>
@@ -769,21 +849,31 @@
             <a class="game elf" href="https://the-elf.cheetahmoongames.com/"
                aria-label="Play The Elf">
                 <div class="art">
-                    <!-- The game's icon: the naughty elf. -->
+                    <!-- The game's icon: the naughty elf, out at night under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
-  <rect x="-85" width="682" height="512" fill="#1f7a4c"/>
-  <g stroke="#2b1730" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M150 270 40 226l62 104zM362 270l110-44-62 104z" fill="#ffd9b8"/>
-    <ellipse cx="256" cy="312" rx="132" ry="122" fill="#ffd9b8"/>
-    <path d="M124 242C130 120 210 40 392 92c-40 12-52 36-44 62 22 22 36 52 40 88z" fill="#e23b3b"/>
-    <rect x="98" y="214" width="316" height="62" rx="31" fill="#fff"/>
-    <circle cx="396" cy="98" r="36" fill="#ffd15c"/>
-    <ellipse cx="204" cy="326" rx="27" ry="31" fill="#fff" stroke-width="11"/>
-    <ellipse cx="308" cy="326" rx="27" ry="31" fill="#fff" stroke-width="11"/>
-    <path d="M176 376c36 62 124 62 160 0-44 20-116 20-160 0z" fill="#fff" stroke-width="12"/>
+  <rect x="-85" width="682" height="512" fill="#1b1440"/>
+  <g class="cheetah-moon">
+    <circle cx="122" cy="116" r="82" fill="#f3d36b"/>
+    <circle cx="94" cy="84" r="14" fill="#8a6410"/>
+    <circle cx="140" cy="72" r="10" fill="#8a6410"/>
+    <circle cx="72" cy="128" r="11" fill="#8a6410"/>
+    <circle cx="118" cy="124" r="13" fill="#8a6410"/>
+    <circle cx="96" cy="166" r="10" fill="#8a6410"/>
   </g>
-  <circle cx="214" cy="330" r="13" fill="#2b1730"/><circle cx="318" cy="330" r="13" fill="#2b1730"/>
-  <path d="m170 286 58 20M342 286l-58 20" stroke="#2b1730" stroke-width="13" stroke-linecap="round"/>
+  <g transform="translate(60 74) scale(.86)">
+    <g stroke="#2b1730" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M150 270 40 226l62 104zM362 270l110-44-62 104z" fill="#ffd9b8"/>
+      <ellipse cx="256" cy="312" rx="132" ry="122" fill="#ffd9b8"/>
+      <path d="M124 242C130 120 210 40 392 92c-40 12-52 36-44 62 22 22 36 52 40 88z" fill="#e23b3b"/>
+      <rect x="98" y="214" width="316" height="62" rx="31" fill="#fff"/>
+      <circle cx="396" cy="98" r="36" fill="#fff"/>
+      <ellipse cx="204" cy="326" rx="27" ry="31" fill="#fff" stroke-width="11"/>
+      <ellipse cx="308" cy="326" rx="27" ry="31" fill="#fff" stroke-width="11"/>
+      <path d="M176 376c36 62 124 62 160 0-44 20-116 20-160 0z" fill="#fff" stroke-width="12"/>
+    </g>
+    <circle cx="214" cy="330" r="13" fill="#2b1730"/><circle cx="318" cy="330" r="13" fill="#2b1730"/>
+    <path d="m170 286 58 20M342 286l-58 20" stroke="#2b1730" stroke-width="13" stroke-linecap="round"/>
+  </g>
 </svg>
                 </div>
                 <div class="body">
@@ -796,16 +886,25 @@
             <a class="game party" href="https://the-party.cheetahmoongames.com/"
                aria-label="Play The Party">
                 <div class="art">
-                    <!-- The game's icon: a party cake cut into four quarters, one lifted out. -->
+                    <!-- The game's icon: a party cake cut into four quarters, one lifted out, under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
   <rect x="-85" width="682" height="512" fill="#5a3aa0"/>
+  <g class="cheetah-moon">
+    <circle cx="116" cy="108" r="68" fill="#f3d36b"/>
+    <circle cx="94" cy="80" r="12" fill="#8a6410"/>
+    <circle cx="134" cy="70" r="8.5" fill="#8a6410"/>
+    <circle cx="74" cy="118" r="9.5" fill="#8a6410"/>
+    <circle cx="116" cy="112" r="11" fill="#8a6410"/>
+    <circle cx="154" cy="104" r="9" fill="#8a6410"/>
+    <circle cx="94" cy="148" r="8.5" fill="#8a6410"/>
+  </g>
   <g stroke="#2d1854" stroke-width="16" stroke-linejoin="round">
     <path d="M236 286V442A156 156 0 0 1 80 286Z" fill="#ff9dbd"/>
     <path d="M236 286H80A156 156 0 0 1 236 130Z" fill="#fff6e6"/>
     <path d="M236 286H392A156 156 0 0 1 236 442Z" fill="#fff6e6"/>
     <path d="M274 248V92A156 156 0 0 1 430 248Z" fill="#ffc53a"/>
   </g>
-  <g fill="#8a6410"><circle cx="314" cy="146" r="13"/><circle cx="360" cy="184" r="16"/><circle cx="310" cy="206" r="10"/><circle cx="396" cy="222" r="8"/></g>
+  <g fill="none" stroke="#ff7a1a" stroke-width="13" stroke-linecap="round"><path d="M314 140l18 12M360 178l-4 22M306 204l20 8M392 214l-18 8"/></g>
   <g fill="none" stroke="#e8395b" stroke-width="13" stroke-linecap="round"><path d="M150 214l18 14M186 180l-4 22M292 330l20 10M330 322l4 22M278 384l20-10"/></g>
   <g fill="none" stroke="#6a3cc0" stroke-width="13" stroke-linecap="round"><path d="M140 326l18 12M182 322l6 20M184 384l18-10"/></g>
 </svg>
@@ -855,6 +954,16 @@
                 <div class="art">
                     <!-- From the game: scientists round the lab's model Solar System, with the team's rocket behind. -->
                     <img src="/assets/crazy-science.jpg" alt="" width="800" height="500">
+                    <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
+                        <g class="cheetah-moon">
+                          <circle cx="256" cy="256" r="200" fill="#f3d36b"/>
+                          <circle cx="188" cy="178" r="34" fill="#8a6410"/>
+                          <circle cx="300" cy="149" r="24" fill="#8a6410"/>
+                          <circle cx="134" cy="285" r="27" fill="#8a6410"/>
+                          <circle cx="246" cy="276" r="32" fill="#8a6410"/>
+                          <circle cx="193" cy="378" r="24" fill="#8a6410"/>
+                        </g>
+                    </svg>
                 </div>
                 <div class="body">
                     <h2>Crazy Science</h2>

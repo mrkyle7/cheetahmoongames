@@ -17,7 +17,7 @@ Check what's done before starting. Ask the user if unsure, and update these boxe
 - [x] Repo created from the skeleton (`scripts/new-game.sh`)
 - [ ] `__NAME__` entry added to `terraform/games.tf` in mrkyle7/cheetahmoongames, with its storage bucket in `terraform/__NAME__.tf` and `GAMES_BUCKET` set, merged, and its workflow applied successfully
 - [ ] Card for the game added to `site/public/index.html` in mrkyle7/cheetahmoongames (can be the same pull request)
-- [ ] The game's own icon in `public/icon.svg`, with the PNGs in `public/icons/` rendered from it, and the same art on its home page card
+- [ ] The game's own icon in `public/icon.svg`, with the Cheetah Moon in it, and the PNGs in `public/icons/` rendered from it, and the same art on its home page card
 - [ ] A push to `main` deployed successfully (Actions → CI/CD). Every push to `main` deploys; there is no setting or repo variable to turn on, so never tell anyone to set one (an old `DEPLOY_ENABLED` variable is gone).
 - [ ] `https://__SUBDOMAIN__.cheetahmoongames.com` loads over HTTPS (the certificate can take 15–60 minutes after the DNS record appears)
 
@@ -34,6 +34,7 @@ Check what's done before starting. Ask the user if unsure, and update these boxe
 - **If it's a game for children, it speaks, as Alba and Lewis:** the same two recorded voices as Spell Battle and The Party, never others, both credited in the game and the README. See "Voices in children's games" in ADDING_A_GAME.md. Delete this line if the game isn't for children.
 - **Buy me a coffee.** The game's main page keeps the "Buy me a coffee" badge linking to `https://buymeacoffee.com/mrkyle7`, like the skeleton's footer. Copy its markup and `.bmc` styles as they are, so the badge looks the same on every game; see "Buy me a coffee" in ADDING_A_GAME.md.
 - **Its own icons.** Replace the placeholder `public/icon.svg` (the favicon) with the game's own art, then render the PNGs in `public/icons/` from it; see "Icons and installing" in ADDING_A_GAME.md. Every page links the favicon, the Apple icon and the manifest.
+- **The Cheetah Moon in its logo.** `public/icon.svg`, the PNGs made from it and the home page card always show the Cheetah Moon: a gold moon with a cheetah's dark spots, in a `<g class="cheetah-moon">`. `test/server.test.js` checks the icon; never loosen or delete that test. See "The Cheetah Moon" in ADDING_A_GAME.md.
 - **Installable.** Keep `public/manifest.webmanifest` (name and colours in step with the game), `public/sw.js` and `public/offline.html`, and register the service worker on every page. The service worker must not cache the game itself, only the offline page.
 - **Don't log, store or forward the `userjwt` cookie.** Only `auth.js` reads it, and it only ever sends it back to the accounts service that issued it (to report the players it sees, for the owner's login alerts, and to ask who a parent's children are, `auth.children(req)`). Keep `auth.js` as it is in the skeleton; fixes to it go in mrkyle7/cheetahmoongames first.
 - **Notifications** for what happens while a player isn't looking ("it's your turn", "a friend joined your game"): every game has them. Build them as "Notifications" in ADDING_A_GAME.md describes. The server makes its own Web Push keys and keeps them in the game's bucket; never put them in Secret Manager or GitHub secrets.
