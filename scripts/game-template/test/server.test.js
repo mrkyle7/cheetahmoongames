@@ -98,6 +98,18 @@ test('installable: icons, manifest and service worker are served', async () => {
   });
 });
 
+// Every game's logo has the Cheetah Moon in it: a gold moon with a cheetah's
+// dark spots (ADDING_A_GAME.md, "The Cheetah Moon").
+test('the icon has the Cheetah Moon in it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const svg = fs.readFileSync(path.join(__dirname, '..', 'public', 'icon.svg'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const moon = /<g class="cheetah-moon"[^>]*>([\s\S]*?)<\/g>/.exec(svg);
+  assert.ok(moon, 'icon.svg needs a <g class="cheetah-moon">');
+  const shapes = moon[1].match(/<(circle|ellipse|path)\b/g) || [];
+  assert.ok(shapes.length >= 4, 'the Cheetah Moon is a moon and at least three spots');
+});
+
 // Every pop-up is the game's own: never the browser's alert, confirm or prompt
 // (ADDING_A_GAME.md, "Quitting and pop-ups").
 test('no browser alert, confirm or prompt boxes', () => {

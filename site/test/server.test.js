@@ -176,3 +176,24 @@ test('/api/my-games needs a signed-in player', async () => {
     assert.strictEqual(bad.status, 401);
   });
 });
+
+// Every game's logo has the Cheetah Moon in it: a gold moon with a cheetah's
+// dark spots (ADDING_A_GAME.md, "The Cheetah Moon").
+test('every new game card has the Cheetah Moon in its art', async () => {
+  // Cards from before this was checked. Some show the Moon without the class,
+  // some have none. Take one off when its art is redone; never add a new game.
+  const OLDER = ['bartenders', 'boxer', 'bezique', 'flag', 'keep', 'thefootball', 'shootout', 'slow', 'hideseek', 'fishtales',
+    'mermaids', 'cars', 'pirates', 'builder', 'spells', 'dusty', 'fairies', 'cook', 'shapeshifter', 'microracer', 'science',
+    'shapes', 'etymon', 'guess', 'mylife', 'adventure', 'leaves'];
+  await withServer(ENV, async (get) => {
+    const html = (await get('GET', '/')).body.replace(/<!--[\s\S]*?-->/g, '');
+    const cards = [...html.matchAll(/<a class="game ([\w-]+)"[\s\S]*?<\/a>/g)];
+    assert.ok(cards.length > OLDER.length);
+    for (const [card, name] of cards) {
+      if (OLDER.includes(name)) continue;
+      const moon = /<g class="cheetah-moon"[^>]*>([\s\S]*?)<\/g>/.exec(card);
+      assert.ok(moon, `the ${name} card needs a <g class="cheetah-moon"> in its art`);
+      assert.ok((moon[1].match(/<(circle|ellipse|path)\b/g) || []).length >= 4, `the ${name} card's Moon needs its spots`);
+    }
+  });
+});
