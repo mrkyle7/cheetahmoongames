@@ -6,6 +6,7 @@
 //   /login       sign in or create a Cheetah Moon account (public/login.html)
 //   /reset-password  choose a new password from an emailed link
 //   /verify-email    verify your email from an emailed link, and sign in
+//   /delete-account  delete your account from an emailed link
 //   /profile     your account: change your email or password (public/profile.html)
 //   /family      parents and their children: see how they're doing in the games
 //                (public/family.html)
@@ -226,6 +227,13 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
 
     if (p === '/verify-email' && read) {
       return serveFile(req, res, path.join(PUBLIC_DIR, 'verify-email.html'), {
+        'Cache-Control': NO_CACHE,
+        'Referrer-Policy': 'no-referrer',
+      });
+    }
+
+    if (p === '/delete-account' && read) {
+      return serveFile(req, res, path.join(PUBLIC_DIR, 'delete-account.html'), {
         'Cache-Control': NO_CACHE,
         'Referrer-Policy': 'no-referrer',
       });

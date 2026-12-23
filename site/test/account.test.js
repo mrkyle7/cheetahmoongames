@@ -413,6 +413,55 @@ test('a used or expired verify link is explained, and a taken email too', async 
   });
 });
 
+test('approving a change of email signs nobody in', async () => {
+  const bartenders = fakeBartenders({
+    'POST /v1/auth/verify-email/confirm': { body: { approved: true, new_email: 'new@example.com' } },
+  });
+  await withServer(ENV, bartenders, async (req) => {
+    const res = await req('POST', '/api/account/verify', { body: { token: 'tok123' } });
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(res.json, { ok: true, approved: true, email: 'new@example.com' });
+    assert.strictEqual(res.headers['set-cookie'], undefined);
+  });
+});
+
+// --- Deleting an account ------------------------------------------------------
+
+test('serves the delete page without leaking its link as a referrer', async () => {
+  await withServer(ENV, fakeBartenders({}), async (req) => {
+    const res = await req('GET', '/delete-account?token=abc');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.body, /id="deleteForm"/);
+    assert.strictEqual(res.headers['referrer-policy'], 'no-referrer');
+  });
+});
+
+test('a delete link deletes the account and signs it out', async () => {
+  const cleared = 'userjwt=""; Domain=cheetahmoongames.com; Max-Age=0; Path=/';
+  const bartenders = fakeBartenders({
+    'POST /v1/auth/delete-account/confirm': { body: { deleted: true }, cookies: [cleared] },
+  });
+  await withServer(ENV, bartenders, async (req) => {
+    const res = await req('POST', '/api/account/delete', { headers: { Cookie: 'userjwt=tok' }, body: { token: 'del1' } });
+    assert.strictEqual(res.status, 200);
+    assert.ok(res.headers['set-cookie'].includes(cleared));
+    assert.deepStrictEqual(bartenders.calls[0].body, { token: 'del1' });
+    assert.strictEqual(bartenders.calls[0].headers.Cookie, 'userjwt=tok');
+  });
+});
+
+test('deleting an account needs the emailed link, not just a login cookie', async () => {
+  const bartenders = fakeBartenders({ 'POST /v1/auth/delete-account/confirm': { status: 400, body: { error: 'x' } } });
+  await withServer(ENV, bartenders, async (req) => {
+    const none = await req('POST', '/api/account/delete', { headers: { Cookie: 'userjwt=tok' }, body: {} });
+    assert.strictEqual(none.status, 400);
+    assert.strictEqual(bartenders.calls.length, 0, 'no token, nothing sent');
+    const used = await req('POST', '/api/account/delete', { body: { token: 'used' } });
+    assert.strictEqual(used.status, 400);
+    assert.match(used.json.error, /hasn't been deleted/);
+  });
+});
+
 // --- The account page: email and password ------------------------------------
 
 test('serves the account page', async () => {
@@ -446,6 +495,14 @@ test('changing email passes the login cookie on to Bartenders', async () => {
     assert.deepStrictEqual(res.json, { ok: true, email: 'new@example.com', pending: true }, 'changes once the link is clicked');
     assert.deepStrictEqual(bartenders.calls[0].body, { new_email: 'new@example.com' });
     assert.strictEqual(bartenders.calls[0].headers.Cookie, 'userjwt=tok');
+  });
+});
+
+test('changing email says when the current email has to approve it', async () => {
+  const bartenders = fakeBartenders({ 'PATCH /v1/users/me/email': { body: { pending: true, approve_first: true } } });
+  await withServer(ENV, bartenders, async (req) => {
+    const res = await req('POST', '/api/account/email', { headers: { Cookie: 'userjwt=tok' }, body: { email: 'new@example.com' } });
+    assert.deepStrictEqual(res.json, { ok: true, email: 'new@example.com', pending: true, approveFirst: true });
   });
 });
 

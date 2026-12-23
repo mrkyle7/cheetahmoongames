@@ -368,7 +368,10 @@
                 if (data.failed) return mark(f.email);
                 f.reset();
                 if (data.pending === false) return say($('emailMsg'), 'That’s already your email.', 'done');
-                // The email changes once the link sent to the new one is clicked.
+                if (data.approveFirst) {
+                    return say($('emailMsg'), 'Check your current email first. We’ve sent it a link to approve the change. Once you click that, we’ll send another link to ' + (data.email || email) + ' to finish.', 'done');
+                }
+                // The email changes once the link sent to it is clicked.
                 say($('emailMsg'), 'We’ve sent a link to ' + (data.email || email) + '. Click it within 24 hours to change your email.', 'done');
             });
 

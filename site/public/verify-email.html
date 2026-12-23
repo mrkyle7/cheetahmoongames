@@ -81,8 +81,10 @@
                 <button class="primary" type="submit">Verify my email and sign in</button>
             </form>
 
+            <p class="sub" id="approved" role="status" tabindex="-1" hidden></p>
+
             <div id="expired" hidden>
-                <p class="sub">Links work once, for 24 hours after they're sent. Sign in with your name and password and we'll email you a new one.</p>
+                <p class="sub" id="expiredHelp">Links work once, for 24 hours after they're sent. Sign in with your name and password and we'll email you a new one.</p>
                 <a class="primary" id="signIn" href="/login" style="display:inline-block;text-decoration:none">Sign in</a>
             </div>
         </section>
@@ -96,7 +98,17 @@
             const $ = (id) => document.getElementById(id);
             const error = $('error');
 
-            $('signIn').href = '/login?next=' + encodeURIComponent(next);
+            // A link sent to the current email, to approve changing it.
+            if (params.get('approve') === '1') {
+                document.title = 'Approve your new email · Cheetah Moon Games';
+                $('title').textContent = 'Approve your new email';
+                $('sub').textContent = 'Only approve this if you asked to change your email. We’ll then send a link to the new address to finish.';
+                $('verifyForm').querySelector('.primary').textContent = 'Approve the change';
+                $('expiredHelp').textContent = 'Links work once, for 24 hours after they’re sent. To change your email, ask again from your account page.';
+                $('signIn').textContent = 'Go to your account';
+            }
+
+            $('signIn').href = params.get('approve') === '1' ? '/profile' : '/login?next=' + encodeURIComponent(next);
 
             function expired(message) {
                 $('title').textContent = "This link doesn't work any more";
@@ -123,6 +135,15 @@
                         body: JSON.stringify({ token, next }),
                     });
                     const data = await r.json().catch(() => ({}));
+                    if (r.ok && data.approved) {
+                        $('title').textContent = 'Now check your new email';
+                        $('verifyForm').hidden = true;
+                        $('sub').hidden = true;
+                        $('approved').textContent = 'We’ve sent a link to ' + (data.email || 'your new address') + '. Click it within 24 hours to finish changing your email.';
+                        $('approved').hidden = false;
+                        $('approved').focus();
+                        return;
+                    }
                     if (r.ok) {
                         location.assign(data.next || '/');
                         return;
