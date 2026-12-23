@@ -429,6 +429,17 @@ locals {
       # between players, so the defaults do. Its bucket is in the-elf.tf.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-elf" }, local.keys_from_supabase)
     }
+
+    the-party = {
+      name        = "the-party"
+      subdomain   = "the-party"
+      github_repo = "mrkyle7/the-party"
+
+      # A one-player fractions game for young children that runs in the
+      # player's browser: nothing is shared between players, so the defaults do.
+      # Its bucket is in the-party.tf.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-party" }, local.keys_from_supabase)
+    }
   }
 }
 
