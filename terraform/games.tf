@@ -408,6 +408,17 @@ locals {
       # their account later (the-shapeshifter.tf).
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-shapeshifter" }, local.keys_from_supabase)
     }
+
+    micro-racer = {
+      name        = "micro-racer"
+      subdomain   = "micro-racer"
+      github_repo = "jpsleigh-create/Micro-racer" # exactly as GitHub spells it: the sign-in rule is case sensitive
+
+      # Deploys from its author's own repo: the cheetahmoon/ folder in it.
+      # A racing game that runs in the player's browser: nothing is shared
+      # between players, so the defaults do. Its bucket is in micro-racer.tf.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-micro-racer" }, local.keys_from_supabase)
+    }
   }
 }
 
