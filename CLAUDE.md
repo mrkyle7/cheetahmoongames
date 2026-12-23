@@ -10,6 +10,8 @@ The Cheetah Moon Games home page (`site/`), the shared sign-in, and the Terrafor
 cd site && npm test    # unit tests (also run in CI)
 ```
 
+**Usage** (`site/usage.js`, `/admin/usage`, and the reporting in `break.js`) is every player's activity, children's included. Only Bartenders decides who sees it: an admin whose browser is unlocked by an emailed link (`__Host-bocadmin`, a cookie with no Domain, so no game is sent it). Never add these routes to `GAME_ROUTES` except `/api/usage` (which only records), never answer another origin on `/api/admin/*`, never put data in the page itself, and take the game from the request's Origin, not its body. Reporting must never slow or break a game.
+
 ## "Your games" holds secrets: keep it that way
 
 The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terraform/site.tf`) gives this **public** service the **secret keys** of Bezique's and Bartenders' Supabase projects (full read and write on their data, Bartenders' being the accounts database), and read access to the King's Keep, The Football and Secret Mermaids buckets. Each key is already held by its own game; this makes the home page a third place that holds it, so a bug here is a leak of every player's data. When touching `site/games.js`, `site/server.js`, `site/account.js` or the `site.tf` access:
