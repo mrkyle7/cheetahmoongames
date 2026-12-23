@@ -213,7 +213,7 @@ It's live when `Ready` is `True`. Until then the address won't load over HTTPS. 
 
 Open a Claude session in the game's repo. Its `CLAUDE.md` tells Claude to read all of this file before any work, and has:
 - the checklist for getting the game live, so a session can see which of the steps above are done
-- the rules the game must keep: `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app)
+- the rules the game must keep: `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app, and Alba and Lewis's voices if it's for children)
 
 ## Icons and installing
 
@@ -287,6 +287,23 @@ After a stretch of play with no break (30 minutes unless the player chose otherw
 - put the safe choice first and give the risky one a clear colour (The Pirates: "⚓ Keep playing" first, a red "🚪 Quit game").
 
 The skeleton's tests check its pages and scripts don't call `alert(`, `confirm(` or `prompt(`; keep that test as the game grows.
+
+## Voices in children's games
+
+**A game for children reads its words aloud, in the Alba and Lewis voices.** They're the two Spell Battle and The Party use, so every children's game sounds like the same family. Don't pick other voices, and don't rely on the device's own: some places, such as Android apps' web views, have none. It's only the fallback, for when a recording won't play.
+
+| Voice | Made with | Settings | Licence |
+| --- | --- | --- | --- |
+| **Alba** (female, Scottish) | [Piper](https://github.com/OHF-Voice/piper1-gpl), `en_GB-alba-medium` | `length_scale` 1.2, `noise_scale` 0.4, `noise_w_scale` 0.5 | CC BY 4.0 |
+| **Lewis** (male, English) | [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), `bm_lewis` | speed 0.9, `en-gb` | Apache 2.0 |
+
+- **Record every line in both,** and commit the recordings: they're made on your own computer, with no account and nothing sent anywhere. Copy `scripts/record-voice.sh` and `scripts/record-voice.py` from [The Party](https://github.com/mrkyle7/the-party): they use the settings above (slow and steady, for children), trim the silence and even out the volume. Spell Battle's `scripts/make-sounds.sh` does more, for a game that teaches words one at a time.
+- **Keep everything the game says in one file,** with a test that fails if a line has no recording in either voice (`public/lines.js` and `test/voice.test.js` in The Party).
+- **Share the parts out, and let players choose.** The Party has Alba for the player's own character and Lewis for everyone else; Spell Battle uses Alba unless players pick Lewis or a mix. Either way there's a setting for Alba, Lewis, both or off.
+- **Check the words that matter.** Have a speech recogniser listen to the recordings, and fix what it mishears by writing that word as its sounds, `[[ phonemes ]]`: Alba said "fair" like "fear" until The Party did (`clearer()` in `record-voice.py`).
+- **Never record a player's name,** or anything else about them.
+- **Start sound on the player's first tap** (browsers don't allow it before), stop the voice when the game's paused, and have a button to hear a line again.
+- **Credit both** in the game, somewhere grown-ups can find, and in its README. Alba's licence needs it. Copy the wording from "For grown-ups" in The Party.
 
 ## Buy me a coffee
 
