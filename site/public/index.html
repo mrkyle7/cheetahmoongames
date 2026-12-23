@@ -718,16 +718,31 @@
             <a class="game shapeshifter" href="https://the-shapeshifter.cheetahmoongames.com/"
                aria-label="Play The Shapeshifter">
                 <div class="art">
-                    <!-- The game's icon: someone in a lit doorway, casting a cat's shadow. -->
+                    <!-- The game's icon: someone in a lit doorway, casting a cat's shadow, under a small Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
   <defs>
-    <linearGradient id="ss-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16202e"/><stop offset="1" stop-color="#0a0d12"/></linearGradient>
+    <linearGradient id="ss-w" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="512"><stop offset="0" stop-color="#16202e"/><stop offset="1" stop-color="#0a0d12"/></linearGradient>
     <linearGradient id="ss-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9bd"/><stop offset="1" stop-color="#f0a94e"/></linearGradient>
-    <linearGradient id="ss-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a45"/><stop offset="1" stop-color="#5c3a1c"/></linearGradient>
+    <linearGradient id="ss-f" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="512"><stop offset="0" stop-color="#e09a45"/><stop offset="1" stop-color="#5c3a1c"/></linearGradient>
+    <radialGradient id="ss-g"><stop offset="0.3" stop-color="#d9cba6" stop-opacity="0.2"/><stop offset="1" stop-color="#d9cba6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ss-m" cx="0.36" cy="0.34" r="0.72"><stop offset="0" stop-color="#eee6d0"/><stop offset="0.55" stop-color="#cfc2a0"/><stop offset="1" stop-color="#74694f"/></radialGradient>
   </defs>
-  <rect x="-120" width="752" height="512" fill="url(#ss-w)"/>
+  <rect x="-120" y="-120" width="752" height="752" fill="url(#ss-w)"/>
+  <g transform="translate(424 106)">
+    <circle r="62" fill="url(#ss-g)"/>
+    <circle r="29" fill="url(#ss-m)"/>
+    <g fill="#6b5a3a" opacity="0.5">
+      <path d="M-14-13c4-3 9-1 9 3s-5 6-9 4-3-5 0-7z"/>
+      <path d="M4-20c3-1 6 1 5 4s-6 3-7 1 0-4 2-5z"/>
+      <path d="M8-5c4-2 9 0 9 4s-6 6-9 3-3-6 0-7z"/>
+      <path d="M-8 4c3-2 7 0 7 4s-5 5-8 3-2-6 1-7z"/>
+      <path d="M-21 4c2-1 4 0 4 3s-3 3-5 2-1-4 1-5z"/>
+      <path d="M5 12c3-2 7-1 7 2s-4 5-7 4-3-4 0-6z"/>
+      <path d="M-9 18c2-1 5 0 4 2s-4 3-6 1 0-2 2-3z"/>
+    </g>
+  </g>
   <path d="M136 40h240v220H136z" fill="url(#ss-d)"/>
-  <path d="M136 260h240l190 252H-54z" fill="url(#ss-f)"/>
+  <path d="M136 260h240l278.2 372H-142.2z" fill="url(#ss-f)"/>
   <path d="M256 78c-17 0-27 14-27 32 0 9 3 17 7 23-17 6-26 18-28 36l-6 44 14 3 6-22 2 70h22l6-54h8l6 54h22l2-70 6 22 14-3-6-44c-2-18-11-30-28-36 4-6 7-14 7-23 0-18-10-32-27-32z" fill="#0d1219"/>
   <g fill="#1d120b">
     <path d="M224 262h64c30 22 48 58 48 98 0 16-4 30-10 42 8 10 12 22 12 34l10 58-44-24c-28 12-68 12-96 0l-44 24 10-58c0-12 4-24 12-34-6-12-10-26-10-42 0-40 18-76 48-98z"/>
