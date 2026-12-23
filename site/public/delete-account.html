@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Delete your account · Cheetah Moon Games</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <!-- Installable as an app that opens without the browser's bar (manifest.webmanifest). -->
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0d0f1c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Cheetah Moon">
+    <link rel="stylesheet" href="/assets/site.css">
+    <style>
+        main {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 48px 16px 40px;
+        }
+
+        .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 700; }
+        .brand .moon { width: 36px; height: 36px; }
+        .brand:focus-visible { outline: 3px solid var(--moon); outline-offset: 4px; border-radius: 4px; }
+
+        .panel {
+            margin-top: 28px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 26px 24px 24px;
+        }
+
+        h1 { margin: 0; font-size: 28px; line-height: 1.15; }
+        .sub { margin: 6px 0 22px; color: var(--muted); }
+        .sub strong { color: var(--text); font-weight: 600; }
+
+        form { display: grid; gap: 16px; }
+
+        .primary {
+            font: inherit; font-weight: 700;
+            color: #1a1405;
+            background: var(--moon);
+            border: 0; border-radius: 6px;
+            padding: 12px 16px;
+            cursor: pointer;
+        }
+        .primary:hover { background: #f7df8d; }
+        .primary:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+        .primary[disabled] { opacity: 0.6; cursor: progress; }
+
+        .error {
+            margin: 0;
+            padding: 10px 12px;
+            border-left: 4px solid var(--danger);
+            background: rgba(255, 107, 107, 0.1);
+            border-radius: 4px;
+        }
+        .error:empty { display: none; }
+
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <main>
+        <a class="brand" href="/" aria-label="Cheetah Moon Games home">
+            <span class="moon" aria-hidden="true"><span></span><span></span><span></span></span>
+            Cheetah Moon Games
+        </a>
+
+        <section class="panel" aria-labelledby="title">
+            <h1 id="title">Delete your account?</h1>
+            <p class="sub" id="sub">This deletes your Cheetah Moon account for every game, and can’t be undone. If you didn’t ask for this, close this page and your account will stay as it is.</p>
+
+            <p class="error" id="error" role="alert"></p>
+
+            <form id="deleteForm" novalidate>
+                <button class="primary" type="submit">Delete my account</button>
+            </form>
+
+            <p class="sub" id="done" role="status" tabindex="-1" hidden>Your account has been deleted and you’ve been signed out.</p>
+            <a class="primary" id="home" href="/" style="display:inline-block;text-decoration:none" hidden>Go to the home page</a>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const token = new URLSearchParams(location.search).get('token') || '';
+            const $ = (id) => document.getElementById(id);
+            const error = $('error');
+
+            function finish(title) {
+                $('title').textContent = title;
+                $('deleteForm').hidden = true;
+                $('sub').hidden = true;
+                $('home').hidden = false;
+            }
+
+            if (!token) {
+                error.textContent = 'This page needs the link from your email.';
+                return finish("This link doesn't work");
+            }
+
+            // Deleted with a click rather than on load, so email scanners that
+            // open links don't delete anyone's account.
+            $('deleteForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const button = e.target.querySelector('.primary');
+                button.disabled = true;
+                error.textContent = '';
+                try {
+                    const r = await fetch('/api/account/delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ token }),
+                    });
+                    const data = await r.json().catch(() => ({}));
+                    if (r.ok) {
+                        finish('Account deleted');
+                        $('done').hidden = false;
+                        $('done').focus();
+                        return;
+                    }
+                    error.textContent = data.error || 'Something went wrong. Please try again.';
+                    if (data.expired) return finish("This link doesn't work any more");
+                } catch (err) {
+                    error.textContent = "We couldn't reach the server. Check your connection and try again.";
+                }
+                button.disabled = false;
+            });
+        })();
+    </script>
+</body>
+</html>

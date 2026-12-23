@@ -13,7 +13,12 @@ const crypto = require('crypto');
 //   POST /api/account/register    { username, email, password, next }: makes the
 //                                 account and emails a link to verify the email;
 //                                 it signs in once that's clicked
-//   POST /api/account/verify      { token, next }: verify an email from that link
+//   POST /api/account/verify      { token, next }: verify an email from that link;
+//                                 or approve changing it, from the link sent to
+//                                 the current email ({ approved, email }, and
+//                                 nobody is signed in)
+//   POST /api/account/delete      { token }: delete the account, from a link
+//                                 emailed to it
 //   GET  /api/account/google      { clientId }: for the "Sign in with Google" button
 //   POST /api/account/google      { credential, next }: sign in with Google's ID token
 //   POST /api/account/logout
@@ -23,7 +28,8 @@ const crypto = require('crypto');
 //                                 ?quick=1: only who, checked here from the
 //                                 cookie (see quickMe), for the home page
 //   POST /api/account/email       { email }: change the signed-in player's email
-//                                 (once they click a link sent to the new one)
+//                                 (once they click a link sent to the current
+//                                 one, then another sent to the new one)
 //   POST /api/account/password    { current, password }: change their password
 //   POST /api/account/switch      { id, next }: a parent switches to one of the
 //                                 child accounts they made, to let them play
@@ -62,12 +68,14 @@ const PLAYER_MESSAGES = new Set([
   'Password must contain at least one letter',
   'Password must contain at least one number',
   'That email is already used by another account.',
+  "You've asked for too many emails. Please try again in an hour.",
 ]);
 const RENAMED_MESSAGES = {
   'User already exists by name or email': 'That name or email already has an account. Try signing in instead.',
 };
 const RESET_LINK_INVALID = 'This reset link has expired or has already been used. Ask for a new one.';
 const VERIFY_LINK_INVALID = "This link has expired or has already been used. Sign in with your name and password and we'll send you a new one.";
+const DELETE_LINK_INVALID = "This link has expired or has already been used. Your account hasn't been deleted.";
 const NOT_VERIFIED = "Please verify your email first. We've sent you a link: click it to sign in.";
 const EMAIL_TAKEN = 'That email is already used by another account.'; // also in PLAYER_MESSAGES
 const SIGN_IN_FAILED = "That name and password don't match an account.";
@@ -291,6 +299,10 @@ function createAccounts({
     if (!token) return send(400, { error: VERIFY_LINK_INVALID, expired: true });
     const next = safeNext(body.next, cookieDomain);
     const r = await upstream('/v1/auth/verify-email/confirm', { method: 'POST', body: { token } });
+    if (r.status === 200 && r.json && r.json.approved) {
+      // The current email approved a change: the new one now has a link too.
+      return send(200, { ok: true, approved: true, email: r.json.new_email });
+    }
     if (r.status === 200) {
       const name = r.json && r.json.username;
       return send(200, { ok: true, name, next: destination(r, next) }, { 'Set-Cookie': withLegacyCleared(r.setCookies) });
@@ -300,6 +312,22 @@ function createAccounts({
       if (message === EMAIL_TAKEN) return send(400, { error: EMAIL_TAKEN });
       return send(400, { error: VERIFY_LINK_INVALID, expired: true });
     }
+    return send(502, { error: UNAVAILABLE });
+  }
+
+  // Deletes the account from the link emailed to it. Bartenders clears the
+  // login cookie if it's that account's.
+  async function deleteAccount(req, send) {
+    const body = await readJson(req);
+    const token = body && typeof body.token === 'string' ? body.token : '';
+    if (!token) return send(400, { error: DELETE_LINK_INVALID, expired: true });
+    const r = await upstream('/v1/auth/delete-account/confirm', {
+      method: 'POST', body: { token }, cookie: loginCookieValue(req),
+    });
+    if (r.status === 200) {
+      return send(200, { ok: true }, r.setCookies.length ? { 'Set-Cookie': withLegacyCleared(r.setCookies) } : {});
+    }
+    if (r.status === 400 || r.status === 422) return send(400, { error: DELETE_LINK_INVALID, expired: true });
     return send(502, { error: UNAVAILABLE });
   }
 
@@ -378,8 +406,16 @@ function createAccounts({
     const email = body && typeof body.email === 'string' ? body.email.trim() : '';
     if (!email) return send(400, { error: 'Please enter your new email address.' });
     const r = await upstream('/v1/users/me/email', { method: 'PATCH', body: { new_email: email }, cookie });
-    // The email changes once the player clicks the link sent to the new one.
-    if (r.status === 200) return send(200, { ok: true, email, pending: !(r.json && r.json.pending === false) });
+    // The email changes once the player clicks the link sent to their current
+    // email (approveFirst) and then the one sent to the new one.
+    if (r.status === 200) {
+      return send(200, {
+        ok: true,
+        email,
+        pending: !(r.json && r.json.pending === false),
+        ...(r.json && r.json.approve_first ? { approveFirst: true } : {}),
+      });
+    }
     if (r.status === 401) return send(401, { error: SIGN_IN_AGAIN });
     if (r.status === 400 || r.status === 422) {
       const message = r.json && typeof r.json.error === 'string' ? r.json.error : '';
@@ -590,6 +626,7 @@ function createAccounts({
     else if (p === '/api/account/forgot' && req.method === 'POST') work = forgot(req, send);
     else if (p === '/api/account/reset' && req.method === 'POST') work = reset(req, send);
     else if (p === '/api/account/verify' && req.method === 'POST') work = verify(req, send);
+    else if (p === '/api/account/delete' && req.method === 'POST') work = deleteAccount(req, send);
     else if (p === '/api/account/me' && req.method === 'GET') {
       work = url.searchParams.get('quick') === '1' ? quickMe(req, url, send) : me(req, url, send);
     }
