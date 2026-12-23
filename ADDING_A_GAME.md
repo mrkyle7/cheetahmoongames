@@ -60,6 +60,7 @@ Whatever the game becomes, its container must:
 And every game on the site has these, which the skeleton starts you with. Keep them as the game grows:
 - **The shared sign-in.** Players use their Cheetah Moon account, through `auth.js`, and the game shows who's signed in or links to sign in. Never build a sign-in, sign-up or password reset of your own: `cheetahmoongames.com/login` does all three. See [Players and signing in](#players-and-signing-in).
 - **A link back to cheetahmoongames.com** on the game's main page, like "← Cheetah Moon Games" in the skeleton's top bar, The Boxer's lobby and Bezique's header.
+- **The Cheetah Moon in its logo.** Every game's icon, app icons and home page card art have the Cheetah Moon in them, whatever else they show: a gold moon with a cheetah's dark spots. Tests here and in the game check it. See [The Cheetah Moon](#the-cheetah-moon).
 - **Its own icons:** a favicon and app icons in the game's own style, replacing the placeholder, plus card art on the home page. See [Icons and installing](#icons-and-installing).
 - **Installable as an app** on phones and desktops: a web app manifest and a service worker. See [Icons and installing](#icons-and-installing).
 - **The "Buy me a coffee" badge** on the game's main page, linking to `https://buymeacoffee.com/mrkyle7`, like the skeleton's footer. See [Buy me a coffee](#buy-me-a-coffee).
@@ -151,7 +152,7 @@ Copy one of the `<a class="game ...">` blocks in the `games` section and change:
 - the link
 - the `aria-label`
 - the title and description
-- the artwork
+- the artwork: the game's icon, [Cheetah Moon](#the-cheetah-moon) included, in its `<g class="cheetah-moon">` (`site/test/server.test.js` fails without it)
 
 Put any image in `site/public/assets/` and reference it as `/assets/<file>`. Keep images small, around 100 KB. The page's tests check that every `/assets/` file it references exists.
 
@@ -213,7 +214,7 @@ It's live when `Ready` is `True`. Until then the address won't load over HTTPS. 
 
 Open a Claude session in the game's repo. Its `CLAUDE.md` tells Claude to read all of this file before any work, and has:
 - the checklist for getting the game live, so a session can see which of the steps above are done
-- the rules the game must keep: `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app)
+- the rules the game must keep: the Cheetah Moon in its logo, `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app)
 
 ## Icons and installing
 
@@ -221,7 +222,7 @@ Players can install every game from the browser (Add to Home Screen on phones, t
 
 | File | What it's for |
 | --- | --- |
-| `public/icon.svg` | The favicon and the master icon. Starts as the game's initial under the Cheetah Moon; replace it with the game's own art. Keep it simple and bold: it's shown as small as 16 px. |
+| `public/icon.svg` | The favicon and the master icon. Starts as the game's initial under the Cheetah Moon; replace the initial with the game's own art and **keep the Moon** ([below](#the-cheetah-moon)). Keep it simple and bold: it's shown as small as 16 px. |
 | `public/icons/icon-192.png`, `icon-512.png` | App icons. Chrome needs a 192 px and a 512 px PNG before it offers to install. |
 | `public/icons/icon-maskable-512.png` | The Android home screen icon. Android crops it to a circle or squircle, so the art sits in the middle 70% on a full background. |
 | `public/icons/apple-touch-icon.png` | The iPhone and iPad home screen icon (180 px). iOS doesn't use the manifest's icons. |
@@ -237,6 +238,30 @@ npx -y -p playwright node scripts/render-icons.js ../snap/public/icon.svg ../sna
 Every page of the game should link the favicon, the Apple icon and the manifest, and register the service worker, as `public/index.html` does. Check it in Chrome: DevTools → Application → Manifest shows any problems with installing.
 
 Use the same art for the game's card on the home page (`site/public/index.html`), so players recognise it.
+
+### The Cheetah Moon
+
+**Every game's logo has the Cheetah Moon in it.** It's what makes a game recognisably one of ours, and it's easily lost when the placeholder icon is replaced with the game's own art. That goes for `icon.svg`, every PNG rendered from it, and the art on the home page card.
+
+- It's a gold moon with a cheetah's dark spots, not a plain moon, a sun or a star. The colours are `#f3d36b` for the moon and `#8a6410` for the spots; shade them to suit the art, but keep it gold and spotted.
+- Put it in the sky above or behind the game's own subject, big enough to see on a phone's home screen: a radius of about 60 to 85 in a 512 icon. Keep it clear of the edges, and don't hide its spots.
+- Draw it in a group with this class, in `icon.svg` and on the card, because the tests look for it:
+
+  ```html
+  <g class="cheetah-moon">
+    <circle cx="122" cy="116" r="82" fill="#f3d36b"/>
+    <circle cx="94" cy="84" r="14" fill="#8a6410"/>
+    <circle cx="140" cy="72" r="10" fill="#8a6410"/>
+    <circle cx="72" cy="128" r="11" fill="#8a6410"/>
+    <circle cx="118" cy="124" r="13" fill="#8a6410"/>
+    <circle cx="96" cy="166" r="10" fill="#8a6410"/>
+  </g>
+  ```
+
+- If the art is a picture rather than an SVG, the Moon has to be in the picture. The card still needs the group, so draw it over the picture.
+- Look at the finished icon at 512, 64 and 32 px, and at the round Android one, before opening the pull request.
+
+The skeleton's tests check a game's `icon.svg`, and this repo's check its card. If one fails, add the Moon: never remove the test, or add a new game to the list of older cards it skips.
 
 ### Opening as the app
 
