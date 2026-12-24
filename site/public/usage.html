@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Usage · Cheetah Moon Games</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <!-- Installable as an app that opens without the browser's bar (manifest.webmanifest). -->
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0d0f1c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Cheetah Moon">
+    <link rel="stylesheet" href="/assets/site.css">
+    <style>
+        main { max-width: 960px; margin: 0 auto; padding: 48px 16px 40px; }
+        .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 700; }
+        .brand .moon { width: 36px; height: 36px; }
+        .brand:focus-visible { outline: 3px solid var(--moon); outline-offset: 4px; border-radius: 4px; }
+        h1 { margin: 22px 0 0; font-size: 28px; line-height: 1.15; }
+        h2 { margin: 0 0 14px; font-size: 18px; }
+        .sub { margin: 6px 0 0; color: var(--muted); }
+        .panel { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+        .loading, .foot { margin: 22px 0 0; color: var(--muted); }
+        .foot { font-size: 14px; }
+        .foot a { color: var(--moon); }
+        .msg { margin: 22px 0 0; padding: 10px 12px; border-radius: 4px; border-left: 4px solid var(--danger); background: rgba(255, 107, 107, 0.1); }
+        .msg:empty { display: none; }
+        .primary { font: inherit; font-weight: 700; color: #1a1405; background: var(--moon); border: 0; border-radius: 6px; padding: 12px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .primary:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+        .primary[disabled] { opacity: 0.6; cursor: progress; }
+        .link { font: inherit; color: var(--moon); background: none; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .link:focus-visible, .pick:focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; }
+
+        .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 20px; }
+        .filters label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); flex: 0 1 200px; min-width: 130px; }
+        select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; width: 100%; min-height: 44px; }
+        select:focus-visible { outline: 3px solid var(--moon); outline-offset: 1px; }
+
+        .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 0; }
+        .tiles div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+        .tiles dt { color: var(--muted); font-size: 14px; }
+        .tiles dd { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.25; }
+        .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+        .pair > :only-child, .pair > [hidden] + .panel { grid-column: 1 / -1; }
+        [aria-busy="true"] { opacity: 0.6; }
+
+        .chart { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+        .scale { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; line-height: 1; color: var(--muted); text-align: right; margin: -6px 0; height: 172px; }
+        .plot { position: relative; display: flex; height: 160px; margin-bottom: 26px; border-bottom: 1px solid var(--line);
+            background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+        .col { position: relative; flex: 1 1 0; min-width: 0; padding: 0 1px; display: flex; align-items: flex-end; justify-content: center; outline: none; }
+        .bar { width: 100%; max-width: 24px; background: var(--moon); border-radius: 4px 4px 0 0; }
+        .col:hover { background: rgba(255, 255, 255, 0.06); }
+        .col:focus-visible { outline: 2px solid var(--text); outline-offset: -1px; border-radius: 4px; }
+        .tick { position: absolute; top: 100%; left: 0; margin-top: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+        .col:last-of-type .tick { left: auto; right: 0; }
+        .tip { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); display: grid; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; white-space: nowrap; pointer-events: none; z-index: 1; }
+        .tip span { color: var(--muted); }
+
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 15px; }
+        th, td { text-align: left; padding: 9px 14px 9px 0; border-top: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: top; }
+        thead th { border-top: 0; color: var(--muted); font-weight: 400; font-size: 13px; padding-top: 0; }
+        tbody th { font-weight: 600; min-width: 150px; }
+        tr > :last-child { padding-right: 0; }
+        .pick { font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+        .pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .badge { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+        .track { display: block; height: 4px; margin-top: 6px; max-width: 220px; }
+        .fill { display: block; height: 100%; background: var(--moon); border-radius: 0 2px 2px 0; }
+
+        @media (max-width: 720px) {
+            .tiles { grid-template-columns: 1fr 1fr; }
+            .pair { grid-template-columns: 1fr; }
+            .panel { padding: 16px; }
+            .tiles dd { font-size: 22px; }
+            .filters label { flex: 1 1 130px; }
+        }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <main>
+        <a class="brand" href="/" aria-label="Cheetah Moon Games home">
+            <span class="moon" aria-hidden="true"><span></span><span></span><span></span></span>
+            Cheetah Moon Games
+        </a>
+        <h1>Usage</h1>
+        <p class="sub">Who's playing what, when and for how long, in every game.</p>
+
+        <p class="msg" id="error" role="alert"></p>
+        <p class="loading" id="loading" role="status">Loading. This can take a minute if nobody's played for a while.</p>
+
+        <section class="panel" id="signin" hidden>
+            <h2>Sign in</h2>
+            <p>This page is only for admins.</p>
+            <a class="primary" href="/login?next=/admin/usage">Sign in</a>
+        </section>
+
+        <section class="panel" id="locked" hidden>
+            <h2>Confirm it's you</h2>
+            <p id="lockedText" role="status">Your sign-in is shared with every Cheetah Moon game, so this page needs one more step. We'll email you a link that unlocks it in this browser for 12 hours.</p>
+            <button class="primary" id="unlock" type="button">Email me a link</button>
+        </section>
+
+        <div id="usage" hidden>
+            <div class="filters">
+                <label>Period
+                    <select id="period">
+                        <option value="1">Today</option>
+                        <option value="7">Last 7 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="91">Last 3 months</option>
+                        <option value="364">Last year</option>
+                    </select>
+                </label>
+                <label>Game <select id="game"><option value="">Every game</option></select></label>
+                <label>Player <select id="player"><option value="">Everyone</option></select></label>
+                <button class="link" id="clear" type="button" hidden>Clear filters</button>
+            </div>
+
+            <dl class="tiles">
+                <div><dt>Time played</dt><dd id="total"></dd></div>
+                <div><dt>Players</dt><dd id="players"></dd></div>
+                <div><dt>Sessions</dt><dd id="sittings"></dd></div>
+                <div><dt>Average session</dt><dd id="average"></dd></div>
+            </dl>
+
+            <p class="loading" id="more" hidden>There's more play than this page can add up at once, so the oldest is left out. Choose a shorter period.</p>
+            <p class="loading" id="none" hidden>Nobody signed in has played in this time.</p>
+
+            <div id="charts">
+                <div class="pair">
+                    <section class="panel" id="daysChart" aria-labelledby="daysTitle">
+                        <h2 id="daysTitle">Play each day</h2>
+                        <div class="chart" id="daysPlot"></div>
+                    </section>
+                    <section class="panel" aria-labelledby="hoursTitle">
+                        <h2 id="hoursTitle">Play by time of day</h2>
+                        <div class="chart" id="hoursPlot"></div>
+                    </section>
+                </div>
+                <section class="panel" aria-labelledby="gamesTitle">
+                    <h2 id="gamesTitle">Games</h2>
+                    <div class="scroll" tabindex="0" role="region" aria-labelledby="gamesTitle"><table>
+                        <thead><tr><th scope="col">Game</th><th scope="col">Time played</th><th scope="col">Players</th><th scope="col">Sessions</th><th scope="col">Last played</th></tr></thead>
+                        <tbody id="gamesBody"></tbody>
+                    </table></div>
+                </section>
+                <section class="panel" aria-labelledby="playersTitle">
+                    <h2 id="playersTitle">Players</h2>
+                    <div class="scroll" tabindex="0" role="region" aria-labelledby="playersTitle"><table>
+                        <thead><tr><th scope="col">Player</th><th scope="col">Time played</th><th scope="col">Most played</th><th scope="col">Sessions</th><th scope="col">Last played</th></tr></thead>
+                        <tbody id="playersBody"></tbody>
+                    </table></div>
+                </section>
+                <section class="panel" aria-labelledby="sittingsTitle">
+                    <h2 id="sittingsTitle">Latest sessions</h2>
+                    <div class="scroll" tabindex="0" role="region" aria-labelledby="sittingsTitle"><table>
+                        <thead><tr><th scope="col">Player</th><th scope="col">Game</th><th scope="col">When</th><th scope="col">Time played</th></tr></thead>
+                        <tbody id="sittingsBody"></tbody>
+                    </table></div>
+                    <button class="link" id="showMore" type="button" hidden></button>
+                </section>
+            </div>
+            <p class="foot">Only signed-in players are counted, and only while they're actually playing: the page open in front of them and touched in the last 5 minutes. A session ends after 10 minutes away from the game. Times are in your time zone. Players and accounts are managed on the <a href="/admin">Bartenders admin page</a>.</p>
+        </div>
+    </main>
+    <script src="/admin/usage.js"></script>
+</body>
+</html>

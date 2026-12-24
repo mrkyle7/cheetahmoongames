@@ -297,10 +297,14 @@ After a stretch of play with no break (30 minutes unless the player chose otherw
   <script src="https://cheetahmoongames.com/break.js" defer></script>
   ```
 
-  It's served by the home page (`site/public/break.js`), so a fix reaches every game within the hour without touching them. It counts play only while the page is shown, in focus and touched in the last 5 minutes, keeps the stretch in a cookie for the whole site (`cm_play`), and asks the home page for the player's settings at most every half hour (`/api/breaks`). It sends nothing while they play.
+  It's served by the home page (`site/public/break.js`), so a fix reaches every game within the hour without touching them. It counts play only while the page is shown, in focus and touched in the last 5 minutes, keeps the stretch in a cookie for the whole site (`cm_play`), and asks the home page for the player's settings at most every half hour (`/api/breaks`). It also tells the home page how long a signed-in player has played (`/api/usage`, every five minutes and as they leave), for the admins' [usage page](#usage).
 - **Settings.** Grown-ups change theirs on `https://cheetahmoongames.com/profile#breaks`: on or off, minutes of play, how long a break is, the snooze. A child's (a child account, or any account linked to a parent) are set by their parent on `/family`, who also chooses whether they can skip a break. A child who can't gets a minute's warning and one snooze, then the screen is covered until the break's over. The settings are kept in Bartenders (`app/breaks.py`).
 - **Live games** pause and tell it when they're mid-level: see [Turn-based or live](#turn-based-or-live).
 - **Don't** draw your own version, hide or restyle it, or stop it loading. A game page with a Content-Security-Policy must allow scripts and `fetch` from `https://cheetahmoongames.com`.
+
+## Usage
+
+Admins see who's playing what, when and for how long, in every game, at `https://cheetahmoongames.com/admin/usage`. A game needs nothing for it but the break reminder script above on every page: the game is known by its subdomain, and named from its card on the home page. Only signed-in players are counted.
 
 ## Quitting and pop-ups
 

@@ -1202,14 +1202,18 @@
                     family.setAttribute('aria-label', `Family: ${f.requests.length} asking to see your games`);
                     family.classList.add('asking');
                 }).catch(() => {});
-                // Admins get a link to Bartenders' admin page (/admin goes there).
+                // Admins get links to Bartenders' admin page (/admin goes there) and
+                // to who's playing what.
                 // Asked of Bartenders, which may be asleep, so it just appears when it answers.
                 fetch('/api/account/me').then((r) => (r.ok ? r.json() : null)).then((m) => {
                     if (!m || !m.admin) return;
                     const admin = document.createElement('a');
                     admin.href = '/admin';
                     admin.textContent = 'Admin';
-                    family.after(admin);
+                    const usage = document.createElement('a');
+                    usage.href = '/admin/usage';
+                    usage.textContent = 'Usage';
+                    family.after(admin, usage);
                 }).catch(() => {});
             }).catch(signedOut);
         })();

@@ -154,16 +154,17 @@ function createAccounts({
   const keyCache = new Map(); // kid -> { status, body, headers, expires, key }
   const dbBase = keysDbUrl.replace(/\/+$/, '');
 
-  async function upstream(path, { method = 'GET', body, cookie, headers: extra = {} } = {}) {
+  async function upstream(path, { method = 'GET', body, cookie, adminCookie, headers: extra = {}, timeoutMs = UPSTREAM_TIMEOUT_MS } = {}) {
     const headers = { Accept: 'application/json', ...extra };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (cookie) headers.Cookie = `${COOKIE_NAME}=${cookie}`;
+    if (cookie && adminCookie) headers.Cookie += `; __Host-bocadmin=${adminCookie}`; // see usage.js
     const r = await fetchImpl(bartendersUrl + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: 'manual',
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     let json = null;
     try { json = await r.json(); } catch { /* not JSON */ }

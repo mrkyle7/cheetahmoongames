@@ -12,9 +12,12 @@
 //
 // The stretch of play is kept in a cookie for the whole site (`cm_play`), so
 // it carries on from one game to the next in the same browser, and tabs
-// agree. Nothing is sent anywhere while playing: the only request is for the
-// player's settings, from the home page's /api/breaks, at most every half
-// hour (kept in the `cm_breaks` cookie meanwhile).
+// agree. The player's settings come from the home page's /api/breaks, at most
+// every half hour (kept in the `cm_breaks` cookie meanwhile).
+//
+// It also tells the home page (/api/usage) how long a signed-in player has
+// played, every five minutes and as they leave the page, for the admins'
+// usage page. Signed out, nothing's kept. If it can't, the game never knows.
 //
 // The reminder is a pop-up in the middle of the screen that has to be
 // answered: "Take a break", "5 more minutes" (`snooze`) or "Keep playing",
@@ -49,6 +52,10 @@
   var BUSY_CAP = 10 * MINUTE; // the longest a busy game can hold a reminder back
   var SETTINGS_EVERY = 30 * MINUTE; // how often to ask for the player's settings
   var SETTINGS_RETRY = 5 * MINUTE; // ... or sooner, if asking didn't work
+  var REPORT_EVERY = 5 * MINUTE; // how often to report play
+  var REPORT_LEAST = 5; // seconds: less isn't worth reporting
+  var REPORT_RETRY = 1 * MINUTE;
+  var REPORT_GIVE_UP = 60 * MINUTE;
   var DAY = 24 * 60 * MINUTE;
   var TICK_MS = 15 * 1000;
 
@@ -149,6 +156,47 @@
     return state ? Math.max(0, Math.round((now - state.start) / MINUTE)) : 0;
   }
 
+  // --- How long they've played, for the usage page ---
+  //
+  // `m` is the play not reported yet: { seconds, since, until, seen, active }.
+  // Each look adds the time since the last one if they were playing then.
+  function meter(m, now, active) {
+    var next = m ? Object.assign({}, m) : { seconds: 0, since: 0, until: 0, seen: now, active: false };
+    // Looks come every 15 seconds: a longer gap is a device that slept.
+    var played = next.active ? Math.min(now - next.seen, 2 * TICK_MS / 1000) : 0;
+    if (played > 0) {
+      if (!next.seconds) next.since = now - played;
+      next.seconds += played;
+      next.until = now;
+    }
+    next.seen = now;
+    next.active = active;
+    return next;
+  }
+
+  // Whether to report it now. `leaving`: the page has just been hidden.
+  function reportDue(m, now, leaving) {
+    return m.seconds >= REPORT_LEAST && (leaving || now - m.since >= REPORT_EVERY);
+  }
+
+  // What's sent: whole seconds, and how long ago.
+  function reportOf(m, now) {
+    var until = Math.max(0, Math.round(now - m.until));
+    var since = Math.max(until + 1, Math.round(now - m.since));
+    return { seconds: Math.max(1, Math.min(Math.round(m.seconds), since - until)), since: since, until: until };
+  }
+
+  // A report that didn't get through, put back with what's been played since.
+  // After an hour it's let go.
+  function putBack(m, unsent, now) {
+    if (now - unsent.since > REPORT_GIVE_UP) return m;
+    return Object.assign({}, m, {
+      seconds: m.seconds + unsent.seconds,
+      since: unsent.since,
+      until: m.seconds ? m.until : unsent.until,
+    });
+  }
+
   // The settings cookie: when they were fetched, then each setting.
   function parseSettingsCookie(value) {
     var parts = String(value || '').split('.');
@@ -172,6 +220,7 @@
     DEFAULTS: DEFAULTS, IDLE: IDLE, WARNING: WARNING, BUSY_CAP: BUSY_CAP, SETTINGS_EVERY: SETTINGS_EVERY,
     cleanSettings: cleanSettings, parsePlay: parsePlay, formatPlay: formatPlay, step: step,
     snooze: snooze, keepPlaying: keepPlaying, startBreak: startBreak, canSnooze: canSnooze,
+    meter: meter, reportDue: reportDue, reportOf: reportOf, putBack: putBack,
     minutesPlayed: minutesPlayed, parseSettingsCookie: parseSettingsCookie, formatSettingsCookie: formatSettingsCookie,
   };
 
@@ -246,6 +295,35 @@
 
   function playing() {
     return document.visibilityState === 'visible' && document.hasFocus() && Date.now() - lastInput < IDLE * 1000;
+  }
+
+  // --- Reporting it -------------------------------------------------------
+
+  var played = null;
+  var reporting = false;
+  var reportAfter = 0; // not before this: signed out, or it didn't work
+
+  function report() {
+    var now = Date.now() / 1000;
+    var hidden = document.visibilityState === 'hidden';
+    played = meter(played, now, playing() && !shown);
+    if (reporting || now < reportAfter || typeof fetch !== 'function' || !reportDue(played, now, hidden)) return;
+    var sent = played;
+    played = Object.assign({}, played, { seconds: 0 });
+    reporting = true;
+    // A plain-text body, so browsers send it without asking first (it has to
+    // go as the page closes), and keepalive, so it outlives the page.
+    fetch(HOME + '/api/usage', { method: 'POST', credentials: 'include', keepalive: true, body: JSON.stringify(reportOf(sent, now)) })
+      .then(function (r) {
+        if (r.status === 401) reportAfter = Date.now() / 1000 + SETTINGS_EVERY; // signed out
+        else if (r.status >= 500) throw new Error(String(r.status));
+      })
+      .catch(function () {
+        var then = Date.now() / 1000;
+        reportAfter = then + REPORT_RETRY;
+        played = putBack(played, sent, then);
+      })
+      .then(function () { reporting = false; });
   }
 
   // --- What the player sees ----------------------------------------------
@@ -463,6 +541,7 @@
   }
 
   function tick() {
+    report();
     var now = nowSecs();
     var cfg = cleanSettings(settings);
     var before = readCookie('cm_play');
