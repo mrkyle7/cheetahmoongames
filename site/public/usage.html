@@ -70,6 +70,8 @@
         .pick { font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
         .pick:hover { text-decoration: underline; text-underline-offset: 3px; }
         .badge { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+        .now { color: var(--text); font-weight: 600; }
+        .now::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #3fae74; }
         .track { display: block; height: 4px; margin-top: 6px; max-width: 220px; }
         .fill { display: block; height: 100%; background: var(--moon); border-radius: 0 2px 2px 0; }
 
@@ -167,7 +169,7 @@
                     <button class="link" id="showMore" type="button" hidden></button>
                 </section>
             </div>
-            <p class="foot">Only signed-in players are counted, and only while they're actually playing: the page open in front of them and touched in the last 5 minutes. A session ends after 10 minutes away from the game. Times are in your time zone. Players and accounts are managed on the <a href="/admin">Bartenders admin page</a>.</p>
+            <p class="foot">This page updates every minute, and new play takes up to a minute to appear. Only signed-in players are counted, and only while they're actually playing: the page open in front of them and touched in the last 5 minutes. A session ends after 10 minutes away from the game. Times are in your time zone. Players and accounts are managed on the <a href="/admin">Bartenders admin page</a>.</p>
         </div>
     </main>
     <script src="/admin/usage.js"></script>

@@ -54,6 +54,10 @@
     return out;
   }
 
+  // Whether a sitting's still going: its last report came lately. They come
+  // every two minutes (break.js), so someone who's just left counts a while.
+  function isNow(ended, now) { return now / 1000 - ended < 180; }
+
   // Everything the page shows, for `days` up to `now`; `game` (a key) and
   // `player` (a place in the list) narrow it down.
   function summarise(data, opts) {
@@ -129,7 +133,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { gameName: gameName, duration: duration, periodStart: periodStart, byHour: byHour, summarise: summarise, scaleTop: scaleTop };
+    module.exports = { isNow: isNow, gameName: gameName, duration: duration, periodStart: periodStart, byHour: byHour, summarise: summarise, scaleTop: scaleTop };
     return;
   }
 
@@ -161,6 +165,7 @@
     var name = on === today ? 'Today' : on === addDays(new Date(today), -1).getTime() ? 'Yesterday' : dayLong(d);
     return name + ', ' + clock(d);
   }
+  function lastPlayed(secs) { return isNow(secs, Date.now()) ? el('td', {}, [el('span', { class: 'now', text: 'Playing now' })]) : when(secs); }
   function hourName(h) { return (h < 10 ? '0' : '') + (h % 24) + ':00'; }
 
   var data = null;
@@ -196,27 +201,30 @@
     ['loading', 'locked', 'signin', 'usage'].forEach(function (x) { $(x).hidden = x !== id; });
   }
 
-  function load() {
+  // `quiet`: the page bringing itself up to date.
+  function load(quiet) {
+    quiet = quiet === true;
     var days = Number($('period').value);
-    say('');
-    if (data && days <= loadedDays) return draw();
+    if (!quiet) say('');
+    if (!quiet && data && days <= loadedDays) return draw();
+    if (quiet) days = Math.max(days, loadedDays);
     var mine = ++asked;
-    if (data) $('usage').setAttribute('aria-busy', 'true');
+    if (quiet) { /* nothing to show for it */ } else if (data) $('usage').setAttribute('aria-busy', 'true');
     else show('loading');
     // A day over, for what was played before midnight and ended after.
     return ask('/api/admin/usage?days=' + Math.min(366, days + 1)).catch(function () { return { status: 0, body: {} }; }).then(function (r) {
       if (mine !== asked) return;
       $('usage').removeAttribute('aria-busy');
       if (r.ok) {
-        var picked = data && $('player').value !== '' ? data.players[Number($('player').value)].name : null;
         data = r.body;
         loadedDays = days;
-        fillFilters(picked);
+        fillFilters();
         show('usage');
         return draw();
       }
       if (r.status === 403 && r.body.locked) return show('locked');
       if (r.status === 401) return show('signin');
+      if (quiet) return; // it'll ask again in a minute
       if (!data) show(null);
       say(r.body.error || "Couldn't load usage. Please try again in a minute.");
       if (r.status !== 403) $('error').append(' ', el('button', { type: 'button', class: 'link', text: 'Try again', onclick: load }));
@@ -226,19 +234,34 @@
   function option(value, text) { return el('option', { value: value, text: text }); }
   function playerName(i) { return data.players[i].name; }
 
-  function fillFilters(pickedName) {
-    var game = $('game').value;
+  // Fill a list, keeping what's picked. Left alone if nothing's new, as it
+  // may be open.
+  function fill(select, all, options) {
+    var key = JSON.stringify(options);
+    if (select._key === key) return;
+    select._key = key;
+    var picked = select.value;
+    select.replaceChildren.apply(select, [option('', all)].concat(options.map(function (o) { return option(o[0], o[1]); })));
+    select.value = picked;
+    if (select.selectedIndex < 0) select.value = '';
+  }
+
+  function fillFilters() {
     var keys = {};
     data.sessions.forEach(function (s) { keys[s[1]] = true; });
-    if (game) keys[game] = true;
-    var games = Object.keys(keys).sort(function (a, b) { return gameName(a, cards).localeCompare(gameName(b, cards)); });
-    $('game').replaceChildren.apply($('game'), [option('', 'Every game')].concat(games.map(function (g) { return option(g, gameName(g, cards)); })));
-    $('game').value = game;
-    var players = data.players.map(function (p, i) { return { name: p.name, i: i }; });
-    players.sort(function (a, b) { return a.name.localeCompare(b.name); });
-    $('player').replaceChildren.apply($('player'), [option('', 'Everyone')].concat(players.map(function (p) { return option(String(p.i), p.name); })));
-    var same = players.filter(function (p) { return p.name === pickedName; })[0];
-    $('player').value = same ? String(same.i) : '';
+    if ($('game').value) keys[$('game').value] = true;
+    fill($('game'), 'Every game', Object.keys(keys).map(function (g) { return [g, gameName(g, cards)]; })
+      .sort(function (a, b) { return a[1].localeCompare(b[1]); }));
+    // By name: a player's place in the list changes as people play.
+    fill($('player'), 'Everyone', data.players.map(function (p) { return [p.name, p.name]; })
+      .sort(function (a, b) { return a[1].localeCompare(b[1]); }));
+  }
+
+  // The picked player's place in the list, or null for everyone.
+  function pickedPlayer() {
+    var name = $('player').value;
+    if (!name) return null;
+    return data.players.findIndex(function (p) { return p.name === name; });
   }
 
   // Columns with a tooltip each. `items`: { label (under it, or ''), name, seconds }.
@@ -292,7 +315,7 @@
 
   function draw() {
     var days = Number($('period').value);
-    var opts = { now: Date.now(), days: days, game: $('game').value, player: $('player').value === '' ? null : Number($('player').value) };
+    var opts = { now: Date.now(), days: days, game: $('game').value, player: pickedPlayer() };
     var s = summarise(data, opts);
     var none = !s.sittings.length;
     $('none').hidden = !none;
@@ -319,17 +342,17 @@
     $('gamesBody').replaceChildren.apply($('gamesBody'), s.games.map(function (g) {
       return row([
         nameCell(gameName(g.key, cards), g.seconds / s.games[0].seconds, pick('game', g.key)),
-        duration(g.seconds), String(g.others.length), String(g.sittings), when(g.last),
+        duration(g.seconds), String(g.others.length), String(g.sittings), lastPlayed(g.last),
       ]);
     }));
     $('playersBody').replaceChildren.apply($('playersBody'), s.players.map(function (p) {
       return row([
-        nameCell(playerName(p.key), p.seconds / s.players[0].seconds, pick('player', p.key), data.players[p.key].child ? 'Child' : ''),
-        duration(p.seconds), gameName(p.others[0], cards), String(p.sittings), when(p.last),
+        nameCell(playerName(p.key), p.seconds / s.players[0].seconds, pick('player', playerName(p.key)), data.players[p.key].child ? 'Child' : ''),
+        duration(p.seconds), gameName(p.others[0], cards), String(p.sittings), lastPlayed(p.last),
       ]);
     }));
     $('sittingsBody').replaceChildren.apply($('sittingsBody'), s.sittings.slice(0, shownSittings).map(function (x) {
-      return row([playerName(x.player), gameName(x.game, cards), when(x.started) + ' to ' + clock(new Date(x.ended * 1000)), duration(x.seconds)]);
+      return row([playerName(x.player), gameName(x.game, cards), when(x.started) + ' to ' + (isNow(x.ended, Date.now()) ? 'now' : clock(new Date(x.ended * 1000))), duration(x.seconds)]);
     }));
     var left = s.sittings.length - shownSittings;
     $('showMore').hidden = left <= 0;
@@ -352,6 +375,16 @@
         $('unlock').textContent = 'Send it again';
       });
     });
+
+    // Keep it up to date while someone's looking, but not under their pointer
+    // or keyboard.
+    function refresh() {
+      if (!data || $('usage').hidden || document.visibilityState !== 'visible') return;
+      if ($('charts').contains(document.activeElement) || document.querySelector('.tip:not([hidden])')) return;
+      load(true);
+    }
+    setInterval(refresh, 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
 
     // Opened from the emailed link: /admin/usage#unlock=<token>.
     var token = new URLSearchParams(location.hash.slice(1)).get('unlock');
