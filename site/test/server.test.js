@@ -183,7 +183,7 @@ test('every new game card has the Cheetah Moon in its art', async () => {
   // Cards from before this was checked. Some show the Moon without the class,
   // some have none. Take one off when its art is redone; never add a new game.
   const OLDER = ['flag', 'fishtales', 'mermaids', 'cars', 'pirates', 'builder', 'spells', 'dusty', 'fairies', 'shapeshifter',
-    'microracer', 'shapes', 'etymon', 'guess', 'mylife', 'adventure', 'leaves'];
+    'shapes', 'etymon', 'guess', 'mylife', 'adventure', 'leaves'];
   await withServer(ENV, async (get) => {
     const html = (await get('GET', '/')).body.replace(/<!--[\s\S]*?-->/g, '');
     const cards = [...html.matchAll(/<a class="game ([\w-]+)"[\s\S]*?<\/a>/g)];
