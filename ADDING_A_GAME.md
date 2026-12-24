@@ -150,7 +150,7 @@ Only `snap-run` can use it. A regional Standard bucket in us-east1 is covered by
 
 Copy one of the `<a class="game ...">` blocks in the `games` section and change:
 - the link
-- the `aria-label`
+- the `aria-label`, and the `data-age`: the youngest age the game is for, `5`, `8` or `10`. The age filter at the top of the page uses it, and the card shows it.
 - the title and description
 - the artwork: the game's icon, [Cheetah Moon](#the-cheetah-moon) included, in its `<g class="cheetah-moon">` (`site/test/server.test.js` fails without it)
 

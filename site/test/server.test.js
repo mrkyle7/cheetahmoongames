@@ -196,3 +196,18 @@ test('every new game card has the Cheetah Moon in its art', async () => {
     }
   });
 });
+
+test('every game card has an age the filter offers', async () => {
+  await withServer(ENV, async (get) => {
+    const html = (await get('GET', '/')).body;
+    const offered = [...html.matchAll(/<input type="radio" name="age" value="(\d+)"/g)].map((m) => m[1]);
+    assert.deepStrictEqual(offered, ['5', '8', '10']);
+    const cards = [...html.matchAll(/<a class="game ([\w-]+)"[^>]*>/g)];
+    assert.ok(cards.length > 0);
+    for (const [tag, name] of cards) {
+      const age = /data-age="(\d+)"/.exec(tag);
+      assert.ok(age && offered.includes(age[1]), `the ${name} card needs a data-age of ${offered.join(', ')}`);
+      assert.ok(tag.includes(`for ages ${age[1]} and up"`), `the ${name} card's aria-label should give the same age`);
+    }
+  });
+});

@@ -61,8 +61,36 @@
         .game.slow:hover { border-color: #f3d36b; }
         .game.thefootball:hover { border-color: #f5d547; }
 
+        /* The youngest age a game is for, from its data-age, in the bottom corner of its art. */
+        .game { position: relative; --art-height: 210px; }
+        .game[hidden] { display: none; }
+        .game[data-age]::after {
+            content: "Age " attr(data-age) "+";
+            position: absolute; left: 14px; top: calc(var(--art-height) - 12px); transform: translateY(-100%);
+            padding: 3px 12px; border-radius: 999px;
+            background: var(--bg); color: var(--text); font-size: 14px; font-weight: 700;
+        }
+
+        /* Pick an age to see only the games for it. */
+        .ages {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            margin: 0 0 22px; padding: 0; border: 0; min-width: 0;
+        }
+        .ages[hidden] { display: none; }
+        .ages legend { float: left; padding: 0; margin-right: 4px; font-weight: 700; }
+        .ages label { position: relative; cursor: pointer; }
+        .ages input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        .ages label span {
+            display: block; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px;
+            background: var(--card); font-weight: 700;
+        }
+        .ages label:hover span { border-color: var(--moon); }
+        .ages input:checked + span { background: var(--moon); border-color: var(--moon); color: #1a1405; }
+        .ages input:focus-visible + span { outline: 3px solid var(--moon); outline-offset: 3px; }
+        .ages-count { color: var(--muted); font-size: 15px; }
+
         .art {
-            height: 210px;
+            height: var(--art-height);
             display: grid;
             place-items: center;
             overflow: hidden;
@@ -238,7 +266,7 @@
             main { padding-top: 12px; }
             header { margin-bottom: 28px; }
             .moon { width: 48px; height: 48px; }
-            .art { height: 170px; }
+            .game { --art-height: 170px; }
         }
     </style>
     <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game -->
@@ -268,9 +296,19 @@
             </div>
         </details>
 
+        <!-- Shown by the script below, which does the filtering. -->
+        <fieldset class="ages" id="ages" hidden>
+            <legend>Age</legend>
+            <label><input type="radio" name="age" value="" checked><span>All</span></label>
+            <label><input type="radio" name="age" value="5"><span>5+</span></label>
+            <label><input type="radio" name="age" value="8"><span>8+</span></label>
+            <label><input type="radio" name="age" value="10"><span>10+</span></label>
+            <span class="ages-count" id="ages-count" role="status"></span>
+        </fieldset>
+
         <section class="games" aria-label="Games">
             <a class="game bartenders" href="https://bartenders.cheetahmoongames.com/"
-               aria-label="Play Bartenders of Corfu">
+               aria-label="Play Bartenders of Corfu, for ages 10 and up" data-age="10">
                 <div class="art">
                     <img src="/assets/bartenders.jpg" alt="" width="640" height="640">
                     <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
@@ -292,7 +330,7 @@
             </a>
 
             <a class="game boxer" href="https://boxer.cheetahmoongames.com/"
-               aria-label="Play The Boxer">
+               aria-label="Play The Boxer, for ages 8 and up" data-age="8">
                 <div class="art">
                     <svg viewBox="0 0 200 150" aria-hidden="true">
                         <g class="cheetah-moon">
@@ -319,7 +357,7 @@
             </a>
 
             <a class="game bezique" href="https://bezique.cheetahmoongames.com/"
-               aria-label="Play Bezique">
+               aria-label="Play Bezique, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- A bezique: the queen of spades and the jack of diamonds. -->
                     <svg viewBox="0 0 200 150" aria-hidden="true">
@@ -351,7 +389,7 @@
             </a>
 
             <a class="game flag" href="https://catch-the-flag.cheetahmoongames.com/"
-               aria-label="Play Catch The Flag">
+               aria-label="Play Catch The Flag, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a flag on the field under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -372,7 +410,7 @@
             </a>
 
             <a class="game keep" href="https://kings-keep.cheetahmoongames.com/"
-               aria-label="Play King's Keep">
+               aria-label="Play King's Keep, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: a gold crown on the keep's red tower. -->
                     <img src="/assets/kings-keep.png" alt="" width="420" height="420">
@@ -395,7 +433,7 @@
             </a>
 
             <a class="game thefootball" href="https://the-football.cheetahmoongames.com/"
-               aria-label="Play The Football">
+               aria-label="Play The Football, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: a ball on the centre spot of a floodlit pitch. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -425,7 +463,7 @@
             </a>
 
             <a class="game shootout" href="https://football-shootout.cheetahmoongames.com/"
-               aria-label="Play Football Shootout">
+               aria-label="Play Football Shootout, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a ball in the top corner of the net. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -456,7 +494,7 @@
             </a>
 
             <a class="game slow" href="https://slow-chess.cheetahmoongames.com/"
-               aria-label="Play Slow Chess">
+               aria-label="Play Slow Chess, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a chess clock with a pawn waiting on top. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -487,7 +525,7 @@
                 </div>
             </a>
             <a class="game hideseek" href="https://hide-and-seek.cheetahmoongames.com/"
-               aria-label="Play Hide And Seek">
+               aria-label="Play Hide And Seek, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a kid peeking over a bush, with a hiding-spot star. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -521,7 +559,7 @@
             </a>
 
             <a class="game fishtales" href="https://fish-tales.cheetahmoongames.com/"
-               aria-label="Play Fish Tales">
+               aria-label="Play Fish Tales, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea, by a pearl in its shell. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -550,7 +588,7 @@
             </a>
 
             <a class="game mermaids" href="https://secret-mermaids.cheetahmoongames.com/"
-               aria-label="Play Secret Mermaids">
+               aria-label="Play Secret Mermaids, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea at night, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -582,7 +620,7 @@
             </a>
 
             <a class="game cars" href="https://cars.cheetahmoongames.com/"
-               aria-label="Play The Cars">
+               aria-label="Play The Cars, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a red race car seen from above, on the road under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -616,7 +654,7 @@
             </a>
 
             <a class="game pirates" href="https://pirates.cheetahmoongames.com/"
-               aria-label="Play The Pirates">
+               aria-label="Play The Pirates, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a pirate ship with a skull-and-crossbones sail, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -651,7 +689,7 @@
             </a>
 
             <a class="game builder" href="https://builder.cheetahmoongames.com/"
-               aria-label="Play The Builder">
+               aria-label="Play The Builder, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a hard hat over a spirit level, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -674,7 +712,7 @@
             </a>
 
             <a class="game spells" href="https://spell-battle.cheetahmoongames.com/"
-               aria-label="Play Spell Battle">
+               aria-label="Play Spell Battle, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a wizard's hat and a wand casting a star, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -707,7 +745,7 @@
             </a>
 
             <a class="game dusty" href="https://the-dusty-maze.cheetahmoongames.com/"
-               aria-label="Play The Dusty Maze">
+               aria-label="Play The Dusty Maze, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: a sandy maze with a red diamond at its heart, under the Cheetah Moon on a dusty evening. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -747,7 +785,7 @@
             </a>
 
             <a class="game fairies" href="https://the-fairies.cheetahmoongames.com/"
-               aria-label="Play The Fairies">
+               aria-label="Play The Fairies, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a tree house in a fir tree, and a fairy. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -774,7 +812,7 @@
             </a>
 
             <a class="game cook" href="https://the-cook.cheetahmoongames.com/"
-               aria-label="Play The Cook">
+               aria-label="Play The Cook, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a frying pan under a cook's hat. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -805,7 +843,7 @@
             </a>
 
             <a class="game shapeshifter" href="https://the-shapeshifter.cheetahmoongames.com/"
-               aria-label="Play The Shapeshifter">
+               aria-label="Play The Shapeshifter, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: someone in a lit doorway, casting a cat's shadow, under a small Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -847,7 +885,7 @@
             </a>
 
             <a class="game elf" href="https://the-elf.cheetahmoongames.com/"
-               aria-label="Play The Elf">
+               aria-label="Play The Elf, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon: the naughty elf, out at night under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -884,7 +922,7 @@
             </a>
 
             <a class="game party" href="https://the-party.cheetahmoongames.com/"
-               aria-label="Play The Party">
+               aria-label="Play The Party, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a party cake cut into four quarters, one lifted out, under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -917,7 +955,7 @@
             </a>
 
             <a class="game microracer" href="https://micro-racer.cheetahmoongames.com/"
-               aria-label="Play Micro Racer">
+               aria-label="Play Micro Racer, for ages 8 and up" data-age="8">
                 <div class="art">
                     <!-- The game's icon, a toy rally car seen from above, sliding round a kerb, with the Cheetah Moon added. The game's own icon doesn't have the Moon, as the owner asked. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -958,7 +996,7 @@
             </a>
 
             <a class="game science" href="https://crazy-science.cheetahmoongames.com/"
-               aria-label="Play Crazy Science">
+               aria-label="Play Crazy Science, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- From the game: scientists round the lab's model Solar System, with the team's rocket behind. -->
                     <img src="/assets/crazy-science.jpg" alt="" width="800" height="500">
@@ -981,7 +1019,7 @@
             </a>
 
             <a class="game shapes" href="https://shapes.cheetahmoongames.com/"
-               aria-label="Play The Shapes">
+               aria-label="Play The Shapes, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a triangle, a square and a circle, smiling, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1015,7 +1053,7 @@
             </a>
 
             <a class="game etymon" href="https://etymon.cheetahmoongames.com/"
-               aria-label="Play Etymon">
+               aria-label="Play Etymon, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: a word's route across the map of meaning, sense to sense. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1037,7 +1075,7 @@
             </a>
 
             <a class="game guess" href="https://guess-what-it-is.cheetahmoongames.com/"
-               aria-label="Play Guess What It Is">
+               aria-label="Play Guess What It Is, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a magnifying glass over a paw print, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1064,7 +1102,7 @@
             </a>
 
             <a class="game mylife" href="https://my-life.cheetahmoongames.com/"
-               aria-label="Play My Life">
+               aria-label="Play My Life, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: a sleepy newborn under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1088,7 +1126,7 @@
             </a>
 
             <a class="game adventure" href="https://the-adventure.cheetahmoongames.com/"
-               aria-label="Play The Adventure">
+               aria-label="Play The Adventure, for ages 10 and up" data-age="10">
                 <div class="art">
                     <!-- The game's icon: the broken Moon with the Ember at its heart, and a little fox. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1132,7 +1170,7 @@
             </a>
 
             <a class="game leaves" href="https://the-leaves.cheetahmoongames.com/"
-               aria-label="Play The Leaves">
+               aria-label="Play The Leaves, for ages 5 and up" data-age="5">
                 <div class="art">
                     <!-- The game's icon: a painted leaf falling past a pale sun. -->
                     <img src="/assets/the-leaves.png" alt="" width="420" height="420">
@@ -1327,6 +1365,38 @@
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) { hiddenAt = Date.now(); return; }
                 if (hiddenAt && Date.now() - hiddenAt > 30000 && !box.hidden) { started = 0; check(); }
+            });
+        })();
+    </script>
+
+    <script>
+        // Show only the games for one age group (each card's data-age). The
+        // choice lasts until the tab is closed, so it's still there when a
+        // player comes back from a game.
+        (function () {
+            const box = document.getElementById('ages');
+            const count = document.getElementById('ages-count');
+            const choices = [...box.querySelectorAll('input')];
+            const cards = [...document.querySelectorAll('.game')];
+
+            function show(age) {
+                let shown = 0;
+                for (const card of cards) {
+                    card.hidden = age !== '' && card.dataset.age !== age;
+                    if (!card.hidden) shown += 1;
+                }
+                count.textContent = shown + (shown === 1 ? ' game' : ' games');
+            }
+
+            let age = '';
+            try { age = sessionStorage.getItem('games-age') || ''; } catch (e) { /* not kept */ }
+            const saved = choices.find((c) => c.value === age) || choices[0];
+            saved.checked = true;
+            show(saved.value);
+            box.hidden = false;
+            box.addEventListener('change', (e) => {
+                show(e.target.value);
+                try { sessionStorage.setItem('games-age', e.target.value); } catch (err) { /* not kept */ }
             });
         })();
     </script>
