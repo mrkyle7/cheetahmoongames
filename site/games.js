@@ -318,7 +318,7 @@ function createMyGames({
       title: 'Bartenders of Corfu',
       async fetch(player) {
         const id = safeId(player.id);
-        const rows = await rest(bartenders, `games?status=in.(NEW,STARTED)&players=cs.{${id}}&select=id,players,status,created_at,turn:latest_state->>player_turn,winner:latest_state->>winner`
+        const rows = await rest(bartenders, `games?status=in.(NEW,STARTED)&players=cs.{${id}}&select=id,players,status,seats,created_at,turn:latest_state->>player_turn,winner:latest_state->>winner`
           + '&order=created_at.desc&limit=50');
         const lower = id.toLowerCase();
         const others = new Set();
@@ -340,7 +340,7 @@ function createMyGames({
           yourTurn: r.status === 'STARTED' && typeof r.turn === 'string' && r.turn.toLowerCase() === lower,
           waiting: r.status === 'NEW',
           joined: (r.players || []).length,
-          max: 4,
+          max: r.seats || 4, // the host's choice, or up to four
           updated: Date.parse(r.created_at) || 0,
         }));
       },

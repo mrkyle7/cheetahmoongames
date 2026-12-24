@@ -47,7 +47,7 @@ function world(over = {}) {
     bartenders: [
       { id: 'g1', status: 'STARTED', players: ['ME-1', 'u2'], created_at: '2026-11-01T00:00:00Z', turn: 'u2', winner: null },
       { id: 'g2', status: 'STARTED', players: ['me-1', 'u3'], created_at: '2026-11-02T00:00:00Z', turn: 'me-1', winner: null },
-      { id: 'g3', status: 'NEW', players: ['me-1', 'u2'], created_at: '2026-11-03T00:00:00Z', turn: null, winner: null },
+      { id: 'g3', status: 'NEW', players: ['me-1', 'u2'], seats: null, created_at: '2026-11-03T00:00:00Z', turn: null, winner: null },
     ],
     dbDown: 0, // how many database requests fail before it's awake
     ...over,
@@ -146,6 +146,13 @@ test('games still waiting to start are listed, with who has joined', async () =>
   // Games under way come before games waiting to start (their turn or not).
   const order = mine.games.filter((g) => !g.yourTurn).map((g) => g.waiting);
   assert.deepStrictEqual(order, [...order].sort((a, b) => Number(a) - Number(b)));
+});
+
+test("Bartenders shows how many players the host chose", async () => {
+  const w = world({ bartenders: [{ id: 'g4', status: 'NEW', players: ['me-1'], seats: 2, created_at: '2026-11-03T00:00:00Z', turn: null, winner: null }] });
+  const { games } = await make(w).list(ME);
+  assert.strictEqual(games.find((g) => g.id === 'g4').max, 2);
+  assert.ok(w.calls.some((c) => c.startsWith('https://bt.example/rest/v1/games?') && /select=[^&]*\bseats\b/.test(c)));
 });
 
 test('Bartenders is asked for new and started games, not finished ones', async () => {
