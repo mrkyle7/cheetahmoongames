@@ -30,11 +30,11 @@ The home page's "Your games" section (`site/games.js`, `/api/my-games`, `terrafo
 
 - **Secret Mermaids:** `mermaidsAwaiting()` in `site/games.js` is `Game#awaiting()` (`src/Game.js`), applied to a saved game file. Its saved files carry no "whose turn" data. Waiting to start is `!started && !over`.
 - **Bezique:** your turn is `cardsSelectableForTrick || cardsSelectableForMeld` on the player in the saved state (`src/bezique/snapshot.js`); in progress is `started && !gameOver`, and waiting to start is `!started`.
-- **Bartenders:** `latest_state.player_turn`, `latest_state.winner` and `status` (`STARTED`, or `NEW` for waiting to start) in the `games` table.
+- **Bartenders:** `latest_state.player_turn`, `latest_state.winner` and `status` (`STARTED`, or `NEW` for waiting to start) in the `games` table, and `seats` (how many players the host chose, or null for up to four).
 - **King's Keep:** the object metadata its store writes (`players`, `names`, `status` (`playing`, or `lobby` for waiting to start), `turn`, `updated`: `summary()` in `src/rooms.js`).
 - **The Football:** the same object metadata as King's Keep, except whose move it is is a JSON list, `turns` (both managers pick teams at once): `summary()` in `src/rooms.js`.
 
-**When you change core game logic, the shape of what a game saves, the bucket file or metadata, or a Supabase table or column in one of these games, update `site/games.js` (and its tests) in this repo in the same piece of work, and open a pull request here too.** The maximum players it shows for each game (`max` in `site/games.js`) is copied too: King's Keep `MAX_PLAYERS`, The Football `MAX_PLAYERS` (2), Secret Mermaids `MAX_SEATS`, Bartenders 4, Bezique 2. Otherwise the home page shows the wrong turn, or nothing, with no error in the game itself. Each game's own CLAUDE.md says the same.
+**When you change core game logic, the shape of what a game saves, the bucket file or metadata, or a Supabase table or column in one of these games, update `site/games.js` (and its tests) in this repo in the same piece of work, and open a pull request here too.** The maximum players it shows for each game (`max` in `site/games.js`) is copied too: King's Keep `MAX_PLAYERS`, The Football `MAX_PLAYERS` (2), Secret Mermaids `MAX_SEATS`, Bartenders 4 (or the game's `seats`), Bezique 2. Otherwise the home page shows the wrong turn, or nothing, with no error in the game itself. Each game's own CLAUDE.md says the same.
 
 ## Reading buckets and databases directly isn't the best way
 
