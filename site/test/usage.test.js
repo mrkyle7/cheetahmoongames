@@ -26,11 +26,13 @@ test('play is added up between looks, and only while playing', () => {
   assert.strictEqual(m.seconds, 75);
 });
 
-test('reported every five minutes, and as the page is left', () => {
-  const m = { seconds: 100, since: 1000, until: 1100, seen: 1100, active: true };
+test('reported after half a minute, then every two, and as the page is left', () => {
+  const m = { sent: true, seconds: 100, since: 1000, until: 1100, seen: 1100, active: true };
   assert.strictEqual(rules.reportDue(m, 1100, false), false);
   assert.strictEqual(rules.reportDue(m, 1100, true), true);
-  assert.strictEqual(rules.reportDue(m, 1300, false), true);
+  assert.strictEqual(rules.reportDue(m, 1119, false), false);
+  assert.strictEqual(rules.reportDue(m, 1120, false), true);
+  assert.strictEqual(rules.reportDue({ ...m, seconds: 30, sent: undefined }, 1030, false), true);
   assert.strictEqual(rules.reportDue({ ...m, seconds: 2 }, 1300, true), false, 'a glance');
   assert.deepStrictEqual(rules.reportOf(m, 1120.4), { seconds: 100, since: 120, until: 20 });
   assert.deepStrictEqual(rules.reportOf({ ...m, seconds: 5.6, since: 1000, until: 1005.6 }, 1005.6), { seconds: 6, since: 6, until: 0 });
@@ -207,6 +209,12 @@ test('today, one game, one player, and weeks', () => {
   assert.strictEqual(year.weekly, true);
   assert.strictEqual(year.slots.length, 52);
   assert.strictEqual(year.total, 6600);
+});
+
+test("who's playing now", () => {
+  const now = at(23, 20) * 1000;
+  assert.strictEqual(page.isNow(at(23, 19, 58), now), true);
+  assert.strictEqual(page.isNow(at(23, 19, 56), now), false);
 });
 
 test('said for people', () => {

@@ -16,7 +16,7 @@
 // every half hour (kept in the `cm_breaks` cookie meanwhile).
 //
 // It also tells the home page (/api/usage) how long a signed-in player has
-// played, every five minutes and as they leave the page, for the admins'
+// played, after half a minute, then every two and as they leave the page, for the admins'
 // usage page. Signed out, nothing's kept. If it can't, the game never knows.
 //
 // The reminder is a pop-up in the middle of the screen that has to be
@@ -52,7 +52,8 @@
   var BUSY_CAP = 10 * MINUTE; // the longest a busy game can hold a reminder back
   var SETTINGS_EVERY = 30 * MINUTE; // how often to ask for the player's settings
   var SETTINGS_RETRY = 5 * MINUTE; // ... or sooner, if asking didn't work
-  var REPORT_EVERY = 5 * MINUTE; // how often to report play
+  var REPORT_FIRST = 30; // seconds: the first report, so admins see who's playing now
+  var REPORT_EVERY = 2 * MINUTE; // ... and how often after that
   var REPORT_LEAST = 5; // seconds: less isn't worth reporting
   var REPORT_RETRY = 1 * MINUTE;
   var REPORT_GIVE_UP = 60 * MINUTE;
@@ -158,7 +159,8 @@
 
   // --- How long they've played, for the usage page ---
   //
-  // `m` is the play not reported yet: { seconds, since, until, seen, active }.
+  // `m` is the play not reported yet: { seconds, since, until, seen, active },
+  // and whether this page has reported any (`sent`).
   // Each look adds the time since the last one if they were playing then.
   function meter(m, now, active) {
     var next = m ? Object.assign({}, m) : { seconds: 0, since: 0, until: 0, seen: now, active: false };
@@ -176,7 +178,7 @@
 
   // Whether to report it now. `leaving`: the page has just been hidden.
   function reportDue(m, now, leaving) {
-    return m.seconds >= REPORT_LEAST && (leaving || now - m.since >= REPORT_EVERY);
+    return m.seconds >= REPORT_LEAST && (leaving || now - m.since >= (m.sent ? REPORT_EVERY : REPORT_FIRST));
   }
 
   // What's sent: whole seconds, and how long ago.
@@ -309,7 +311,7 @@
     played = meter(played, now, playing() && !shown);
     if (reporting || now < reportAfter || typeof fetch !== 'function' || !reportDue(played, now, hidden)) return;
     var sent = played;
-    played = Object.assign({}, played, { seconds: 0 });
+    played = Object.assign({}, played, { seconds: 0, sent: true });
     reporting = true;
     // A plain-text body, so browsers send it without asking first (it has to
     // go as the page closes), and keepalive, so it outlives the page.
