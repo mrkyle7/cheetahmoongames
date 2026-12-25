@@ -196,3 +196,11 @@ test('every new game card has the Cheetah Moon in its art', async () => {
     }
   });
 });
+
+test('every game card says who made it, for the "Made by" filter', async () => {
+  await withServer(ENV, async (get) => {
+    const cards = [...(await get('GET', '/')).body.matchAll(/<a class="game ([\w-]+)"[^>]*>/g)];
+    assert.ok(cards.length > 0);
+    for (const [tag, name] of cards) assert.match(tag, /data-author="[^"\s][^"]*"/, `the ${name} card needs a data-author`);
+  });
+});
