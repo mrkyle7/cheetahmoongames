@@ -44,7 +44,7 @@ The skeleton, from `scripts/game-template/`:
 
 | File | What it is |
 | --- | --- |
-| `server.js`, `public/index.html` | A dependency-free Node server showing a "coming soon" page, with a bar linking back to cheetahmoongames.com and showing who's signed in. It listens on `PORT` and serves `/`, `/healthz` and `/api/me` (who's signed in). |
+| `server.js`, `public/index.html` | A dependency-free Node server showing a "coming soon" page, with a bar linking back to cheetahmoongames.com and showing who's signed in. It listens on `PORT` and serves `/`, `/healthz` and `/api/me` (who's signed in, and the version number shown in the footer). |
 | `public/icon.svg`, `public/icons/`, `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html` | The favicon, app icons, and what makes the game installable. The placeholder icon is the game's initial under the Cheetah Moon. See [Icons and installing](#icons-and-installing). |
 | `auth.js` | Tells the game who's playing, from the shared Cheetah Moon sign-in. See [Players and signing in](#players-and-signing-in). |
 | `test/` | Its tests (`npm test`) |
@@ -64,12 +64,14 @@ And every game on the site has these, which the skeleton starts you with. Keep t
 - **Its own icons:** a favicon and app icons in the game's own style, replacing the placeholder, plus card art on the home page. See [Icons and installing](#icons-and-installing).
 - **Installable as an app** on phones and desktops: a web app manifest and a service worker. See [Icons and installing](#icons-and-installing).
 - **The "Buy me a coffee" badge** on the game's main page, linking to `https://buymeacoffee.com/mrkyle7`, like the skeleton's footer. See [Buy me a coffee](#buy-me-a-coffee).
+- **A version number in the footer** of the game's main page, beside the badge, like the skeleton's. See [Version number](#version-number).
 - **Opens as the app when linked to.** Once a player has installed the game, a link to it (from the home page, a friend's invite, a notification) opens the installed app, not a browser tab. The skeleton's manifest has what this needs. See [Opening as the app](#opening-as-the-app).
 
 And every game must have these as it grows past the skeleton's placeholder page:
 - **A quit button** on every screen a player can be on once they're in a game (playing, waiting for others, the results), going back to the game's home screen (its lobby or start page). See [Quitting and pop-ups](#quitting-and-pop-ups).
 - **Pop-ups and warnings in the game's own style.** Never the browser's `alert()`, `confirm()` or `prompt()`: they look like an error from the browser, can't be styled, and block the page. The skeleton's tests fail if a page uses them. See [Quitting and pop-ups](#quitting-and-pop-ups).
 - **Notifications** for whatever happens while a player isn't looking: their turn, a friend joining their game, a game they're waiting for starting. See [Notifications](#notifications).
+- **If it has a leaderboard, a notification for losing a top place on it,** which players turn on from the leaderboard. See [A leaderboard](#a-leaderboard).
 - **Break reminders** on every page a player plays on: one script tag, which the skeleton starts with. See [Break reminders](#break-reminders).
 - **A pause, for a live game,** that break reminders can trigger, and no reminder mid-level. See [Turn-based or live](#turn-based-or-live).
 - **Its own storage bucket,** made with the game in step 2 even if nothing uses it yet, so saving something later (scores, records, notification keys) needs no new infrastructure. See [Give it a storage bucket](#give-it-a-storage-bucket).
@@ -215,7 +217,7 @@ It's live when `Ready` is `True`. Until then the address won't load over HTTPS. 
 
 Open a Claude session in the game's repo. Its `CLAUDE.md` tells Claude to read all of this file before any work, and has:
 - the checklist for getting the game live, so a session can see which of the steps above are done
-- the rules the game must keep: the Cheetah Moon in its logo, `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app, and Alba and Lewis's voices if it's for children)
+- the rules the game must keep: the Cheetah Moon in its logo, a version number in the footer, `PORT`, serving at `/`, no local state, leaving the workflow's names alone, keeping `PAGE_MARKER` current, knowing players only through `auth.js`, and the must-haves above (quit buttons, styled pop-ups, notifications, its bucket, opening as the app, and Alba and Lewis's voices if it's for children)
 
 ## Icons and installing
 
@@ -361,6 +363,17 @@ Copy it exactly, so it looks the same everywhere. It's self-contained: no image 
 .bmc svg { width: 18px; height: 18px; flex: none; }
 ```
 
+## Version number
+
+Every game shows its version, like `v1.2.0`, small, in the footer of its main page beside the "Buy me a coffee" badge, so anyone can say which version they're playing and see that an update has arrived. The skeleton does this:
+
+- The version is `version` in `package.json` (and `package-lock.json`), and nowhere else. The server reads it and sends it with `/api/me`, signed in or not; the page puts it in `<span class="version" id="version"></span>`.
+- **Bump it with every change that goes to `main`:** the minor number for something new (1.1.0), the last for a fix (1.0.1). `npm version minor --no-git-tag-version` changes both files. A new game starts at 0.1.0; make it 1.0.0 when the game itself replaces the placeholder.
+- Keep it readable against whatever is behind it, and out of the way of play.
+- `test/version.test.js` checks the page has it. Keep that test.
+
+A game that isn't in Node does the same its own way: Bartenders of Corfu shows its build's date and commit in its footer.
+
 ## Players and signing in
 
 Players have one Cheetah Moon account for every game. They sign in or create it at **https://cheetahmoongames.com/login**, and games never ask for names or passwords themselves.
@@ -454,6 +467,36 @@ Every game should tell players what happens while they aren't looking, even with
 - **The service worker** shows each notification, one per game at a time (`tag`), and opens the game when it's tapped. A game page's service worker must still never cache the game itself.
 
 The libraries are `web-push` for Node and `pywebpush` for Python. The packages are the only dependency; nothing in this repo changes for a game to send notifications.
+
+## A leaderboard
+
+If the game has a score worth beating, it can have a leaderboard. Build it this way, and **always with the notification for losing a top place**: The Elf, The Cook, The Pirates, The Boxer and Spell Battle all have it.
+
+The board:
+- **Show this week and all time** where that makes sense, best first, with one line for each player (their best), the top 10, and the player's own place if they're lower down.
+- **Signed-in players only,** or guests clearly marked as guests. The player is always the login cookie's (`auth.player(req)`), never a name or id the page sends. Key scores by account `id`, and **never send an `id` to a page:** send names, and which line is `you`.
+- **Keep it in the game's bucket** as one JSON file, written with a generation check and tried again if another server wrote first, so no score is lost.
+- **Don't trust a score from the browser** further than you must. If the rules run on the server, score there. If they run in the page, have the server turn away scores the rules couldn't give (`possible()` in The Elf's `src/leaderboard.js`).
+- Ties go to whoever got there first.
+
+The notification ("Ann beat you in The Elf", "They took your number 2 spot on the leaderboard"):
+- **It's a setting on the leaderboard itself, off until the player turns it on:** a "Tell me if I'm beaten" button, which becomes "Tell me if I'm beaten: on" and turns it off again. Never ask on page load. Signed-out players and browsers that can't do notifications don't see it. A player who blocks notifications when asked is told they're blocked.
+- **Who's told:** a player who was in the top three of the all-time board and whom somebody has just passed. Not for lower places, not the player who scored, not somebody passed by a player who was already ahead of them, and not anyone looking at the game right now.
+- Work out who lost a place inside the same save that adds the score, by comparing the board before and after, so two servers can't both tell them or both miss it.
+- If a score changes little by little, like gold in Spell Battle, hold back: at most one a day for each player.
+- Tapping it opens the leaderboard (`/?board`).
+- **Send it before replying** to the request that saved the score, and never let a failure to send stop the score being saved.
+
+Copy these, rather than writing them again:
+
+| File | What it is |
+| --- | --- |
+| The Elf's `src/leaderboard.js` and `src/store.js` | The board, who lost a place (`add` returns them), and the bucket. Tests in `test/leaderboard.test.js`. |
+| The Cook's `push.js` | Everything on the server for the notification: the keys, the devices, who's looking, `push.tell(playerId, ...)`, and the `/api/notifications` and `/api/looking` routes (`push.serve`). Needs the `web-push` package, and `push.js` in the Dockerfile's `COPY`. Tests in `test/push.test.js`. |
+| The Cook's `public/alerts.js` | The button (`LeaderAlerts.button(element)`), and telling the server when the game is being looked at (`LeaderAlerts.start()`). |
+| The end of The Cook's `public/sw.js` | Shows the notification, and opens the game when it's tapped. |
+
+It follows the rules in [Notifications](#notifications): the server makes the keys and keeps them in the bucket.
 
 ## Your games on the home page
 
