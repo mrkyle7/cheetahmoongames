@@ -11,6 +11,8 @@ const fs = require('fs');
 const path = require('path');
 const { createAuth } = require('./auth');
 
+const VERSION = require('./package.json').version; // shown small in the footer
+
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const MIME = {
@@ -44,8 +46,8 @@ function createServer({ auth = createAuth() } = {}) {
       const player = await auth.player(req);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(player
-        ? { signedIn: true, id: player.id, name: player.name }
-        : { signedIn: false, loginUrl: auth.loginUrl('https://__SUBDOMAIN__.cheetahmoongames.com/') }));
+        ? { signedIn: true, id: player.id, name: player.name, version: VERSION }
+        : { signedIn: false, loginUrl: auth.loginUrl('https://__SUBDOMAIN__.cheetahmoongames.com/'), version: VERSION }));
       return;
     }
 

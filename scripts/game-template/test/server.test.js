@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { createServer } = require('../server.js');
 
+const VERSION = require('../package.json').version;
+
 async function withServer(fn, options) {
   const server = createServer(options);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -44,9 +46,10 @@ test('/api/me says who is signed in', async () => {
   };
   await withServer(async (base) => {
     const signedIn = await (await fetch(`${base}/api/me`, { headers: { cookie: 'userjwt=ok' } })).json();
-    assert.deepStrictEqual(signedIn, { signedIn: true, id: 'u1', name: 'Ann' });
+    assert.deepStrictEqual(signedIn, { signedIn: true, id: 'u1', name: 'Ann', version: VERSION });
     const signedOut = await (await fetch(`${base}/api/me`)).json();
     assert.strictEqual(signedOut.signedIn, false);
+    assert.strictEqual(signedOut.version, VERSION);
     assert.match(signedOut.loginUrl, /^https:\/\/cheetahmoongames\.com\/login\?next=/);
   }, { auth });
 });
