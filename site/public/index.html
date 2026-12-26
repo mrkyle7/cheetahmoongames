@@ -35,7 +35,7 @@
 
         .games {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             gap: 22px;
         }
 
@@ -60,6 +60,26 @@
         .game.shootout:hover { border-color: var(--shootout); }
         .game.slow:hover { border-color: #f3d36b; }
         .game.thefootball:hover { border-color: #f5d547; }
+
+        .game[hidden] { display: none; }
+
+        /* Pick who made them to see only their games. */
+        .authors {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            margin: 0 0 22px; padding: 0; border: 0; min-width: 0;
+        }
+        .authors[hidden] { display: none; }
+        .authors legend { float: left; padding: 0; margin-right: 4px; font-weight: 700; }
+        .authors label { position: relative; cursor: pointer; }
+        .authors input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        .authors label span {
+            display: block; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px;
+            background: var(--card); font-weight: 700;
+        }
+        .authors label:hover span { border-color: var(--moon); }
+        .authors input:checked + span { background: var(--moon); border-color: var(--moon); color: #1a1405; }
+        .authors input:focus-visible + span { outline: 3px solid var(--moon); outline-offset: 3px; }
+        .authors-count { color: var(--muted); font-size: 15px; }
 
         .art {
             height: 210px;
@@ -271,9 +291,15 @@
             </div>
         </details>
 
+        <!-- Shown by the script below, which adds a button for each card's data-author. -->
+        <fieldset class="authors" id="authors" hidden>
+            <legend>Made by</legend>
+            <span class="authors-count" id="authors-count" role="status"></span>
+        </fieldset>
+
         <section class="games" aria-label="Games">
             <a class="game bartenders" href="https://bartenders.cheetahmoongames.com/"
-               aria-label="Play Bartenders of Corfu">
+               aria-label="Play Bartenders of Corfu" data-author="Maker 7">
                 <div class="art">
                     <img src="/assets/bartenders.jpg" alt="" width="640" height="640">
                     <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
@@ -295,7 +321,7 @@
             </a>
 
             <a class="game boxer" href="https://boxer.cheetahmoongames.com/"
-               aria-label="Play The Boxer">
+               aria-label="Play The Boxer" data-author="Maker 2">
                 <div class="art">
                     <svg viewBox="0 0 200 150" aria-hidden="true">
                         <g class="cheetah-moon">
@@ -322,7 +348,7 @@
             </a>
 
             <a class="game bezique" href="https://bezique.cheetahmoongames.com/"
-               aria-label="Play Bezique">
+               aria-label="Play Bezique" data-author="Maker 7">
                 <div class="art">
                     <!-- A bezique: the queen of spades and the jack of diamonds. -->
                     <svg viewBox="0 0 200 150" aria-hidden="true">
@@ -354,7 +380,7 @@
             </a>
 
             <a class="game flag" href="https://catch-the-flag.cheetahmoongames.com/"
-               aria-label="Play Catch The Flag">
+               aria-label="Play Catch The Flag" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a flag on the field under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -375,7 +401,7 @@
             </a>
 
             <a class="game keep" href="https://kings-keep.cheetahmoongames.com/"
-               aria-label="Play King's Keep">
+               aria-label="Play King's Keep" data-author="Maker 4">
                 <div class="art">
                     <!-- The game's icon: a gold crown on the keep's red tower. -->
                     <img src="/assets/kings-keep.png" alt="" width="420" height="420">
@@ -398,7 +424,7 @@
             </a>
 
             <a class="game thefootball" href="https://the-football.cheetahmoongames.com/"
-               aria-label="Play The Football">
+               aria-label="Play The Football" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: a ball on the centre spot of a floodlit pitch. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -428,7 +454,7 @@
             </a>
 
             <a class="game shootout" href="https://football-shootout.cheetahmoongames.com/"
-               aria-label="Play Football Shootout">
+               aria-label="Play Football Shootout" data-author="Maker 5">
                 <div class="art">
                     <!-- The game's icon: a ball in the top corner of the net. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -459,7 +485,7 @@
             </a>
 
             <a class="game slow" href="https://slow-chess.cheetahmoongames.com/"
-               aria-label="Play Slow Chess">
+               aria-label="Play Slow Chess" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: a chess clock with a pawn waiting on top. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -490,7 +516,7 @@
                 </div>
             </a>
             <a class="game hideseek" href="https://hide-and-seek.cheetahmoongames.com/"
-               aria-label="Play Hide And Seek">
+               aria-label="Play Hide And Seek" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a kid peeking over a bush, with a hiding-spot star. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -524,7 +550,7 @@
             </a>
 
             <a class="game fishtales" href="https://fish-tales.cheetahmoongames.com/"
-               aria-label="Play Fish Tales">
+               aria-label="Play Fish Tales" data-author="Maker 3">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea, by a pearl in its shell. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -553,7 +579,7 @@
             </a>
 
             <a class="game mermaids" href="https://secret-mermaids.cheetahmoongames.com/"
-               aria-label="Play Secret Mermaids">
+               aria-label="Play Secret Mermaids" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea at night, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -585,7 +611,7 @@
             </a>
 
             <a class="game cars" href="https://cars.cheetahmoongames.com/"
-               aria-label="Play The Cars">
+               aria-label="Play The Cars" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a red race car seen from above, on the road under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -619,7 +645,7 @@
             </a>
 
             <a class="game pirates" href="https://pirates.cheetahmoongames.com/"
-               aria-label="Play The Pirates">
+               aria-label="Play The Pirates" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a pirate ship with a skull-and-crossbones sail, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -654,7 +680,7 @@
             </a>
 
             <a class="game builder" href="https://builder.cheetahmoongames.com/"
-               aria-label="Play The Builder">
+               aria-label="Play The Builder" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a hard hat over a spirit level, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -677,7 +703,7 @@
             </a>
 
             <a class="game spells" href="https://spell-battle.cheetahmoongames.com/"
-               aria-label="Play Spell Battle">
+               aria-label="Play Spell Battle" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: a wizard's hat and a wand casting a star, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -710,7 +736,7 @@
             </a>
 
             <a class="game dusty" href="https://the-dusty-maze.cheetahmoongames.com/"
-               aria-label="Play The Dusty Maze">
+               aria-label="Play The Dusty Maze" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a sandy maze with a red diamond at its heart, under the Cheetah Moon on a dusty evening. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -750,7 +776,7 @@
             </a>
 
             <a class="game fairies" href="https://the-fairies.cheetahmoongames.com/"
-               aria-label="Play The Fairies">
+               aria-label="Play The Fairies" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a tree house in a fir tree, and a fairy. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -777,7 +803,7 @@
             </a>
 
             <a class="game cook" href="https://the-cook.cheetahmoongames.com/"
-               aria-label="Play The Cook">
+               aria-label="Play The Cook" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a frying pan under a cook's hat. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -808,7 +834,7 @@
             </a>
 
             <a class="game shapeshifter" href="https://the-shapeshifter.cheetahmoongames.com/"
-               aria-label="Play The Shapeshifter">
+               aria-label="Play The Shapeshifter" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: someone in a lit doorway, casting a cat's shadow, under a small Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -850,7 +876,7 @@
             </a>
 
             <a class="game elf" href="https://the-elf.cheetahmoongames.com/"
-               aria-label="Play The Elf">
+               aria-label="Play The Elf" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: the naughty elf, out at night under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -887,7 +913,7 @@
             </a>
 
             <a class="game party" href="https://the-party.cheetahmoongames.com/"
-               aria-label="Play The Party">
+               aria-label="Play The Party" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a party cake cut into four quarters, one lifted out, under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -920,7 +946,7 @@
             </a>
 
             <a class="game microracer" href="https://micro-racer.cheetahmoongames.com/"
-               aria-label="Play Micro Racer">
+               aria-label="Play Micro Racer" data-author="Maker 6">
                 <div class="art">
                     <!-- The game's icon, a toy rally car seen from above, sliding round a kerb, with the Cheetah Moon added. The game's own icon doesn't have the Moon, as the owner asked. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -961,7 +987,7 @@
             </a>
 
             <a class="game science" href="https://crazy-science.cheetahmoongames.com/"
-               aria-label="Play Crazy Science">
+               aria-label="Play Crazy Science" data-author="Maker 7">
                 <div class="art">
                     <!-- From the game: scientists round the lab's model Solar System, with the team's rocket behind. -->
                     <img src="/assets/crazy-science.jpg" alt="" width="800" height="500">
@@ -984,7 +1010,7 @@
             </a>
 
             <a class="game shapes" href="https://shapes.cheetahmoongames.com/"
-               aria-label="Play The Shapes">
+               aria-label="Play The Shapes" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a triangle, a square and a circle, smiling, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1018,7 +1044,7 @@
             </a>
 
             <a class="game etymon" href="https://etymon.cheetahmoongames.com/"
-               aria-label="Play Etymon">
+               aria-label="Play Etymon" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: a word's route across the map of meaning, sense to sense. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1040,7 +1066,7 @@
             </a>
 
             <a class="game guess" href="https://guess-what-it-is.cheetahmoongames.com/"
-               aria-label="Play Guess What It Is">
+               aria-label="Play Guess What It Is" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a magnifying glass over a paw print, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1067,7 +1093,7 @@
             </a>
 
             <a class="game mylife" href="https://my-life.cheetahmoongames.com/"
-               aria-label="Play My Life">
+               aria-label="Play My Life" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a sleepy newborn under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1091,7 +1117,7 @@
             </a>
 
             <a class="game adventure" href="https://the-adventure.cheetahmoongames.com/"
-               aria-label="Play The Adventure">
+               aria-label="Play The Adventure" data-author="Maker 7">
                 <div class="art">
                     <!-- The game's icon: the broken Moon with the Ember at its heart, and a little fox. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1135,7 +1161,7 @@
             </a>
 
             <a class="game birdwatcher" href="https://the-birdwatcher.cheetahmoongames.com/"
-               aria-label="Play The Bird Watcher">
+               aria-label="Play The Bird Watcher" data-author="Maker 2">
                 <div class="art">
                     <!-- The game's icon: a kingfisher at dusk under the Cheetah Moon. -->
                     <svg viewBox="-62 34 640 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -1180,7 +1206,7 @@
             </a>
 
             <a class="game leaves" href="https://the-leaves.cheetahmoongames.com/"
-               aria-label="Play The Leaves">
+               aria-label="Play The Leaves" data-author="Maker 1">
                 <div class="art">
                     <!-- The game's icon: a painted leaf falling past a pale sun. -->
                     <img src="/assets/the-leaves.png" alt="" width="420" height="420">
@@ -1375,6 +1401,49 @@
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) { hiddenAt = Date.now(); return; }
                 if (hiddenAt && Date.now() - hiddenAt > 30000 && !box.hidden) { started = 0; check(); }
+            });
+        })();
+    </script>
+
+    <script>
+        // Show only one author's games (each card's data-author). The choice
+        // lasts until the tab is closed, so it's still there when a player
+        // comes back from a game.
+        (function () {
+            const box = document.getElementById('authors');
+            const count = document.getElementById('authors-count');
+            const cards = [...document.querySelectorAll('.game')];
+            const authors = [...new Set(cards.map((c) => c.dataset.author).filter(Boolean))].sort();
+
+            function show(author) {
+                let shown = 0;
+                for (const card of cards) {
+                    card.hidden = author !== '' && card.dataset.author !== author;
+                    if (!card.hidden) shown += 1;
+                }
+                count.textContent = shown + (shown === 1 ? ' game' : ' games');
+            }
+
+            let chosen = '';
+            try { chosen = sessionStorage.getItem('games-author') || ''; } catch (e) { /* not kept */ }
+            if (!authors.includes(chosen)) chosen = '';
+            for (const author of ['', ...authors]) {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'author';
+                input.value = author;
+                input.checked = author === chosen;
+                const text = document.createElement('span');
+                text.textContent = author || 'Everyone';
+                label.append(input, text);
+                count.before(label);
+            }
+            show(chosen);
+            box.hidden = false;
+            box.addEventListener('change', (e) => {
+                show(e.target.value);
+                try { sessionStorage.setItem('games-author', e.target.value); } catch (err) { /* not kept */ }
             });
         })();
     </script>

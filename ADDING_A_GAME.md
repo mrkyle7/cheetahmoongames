@@ -151,6 +151,7 @@ Only `snap-run` can use it. A regional Standard bucket in us-east1 is covered by
 Copy one of the `<a class="game ...">` blocks in the `games` section and change:
 - the link
 - the `aria-label`
+- the `data-author`: the pseudonym of whoever made the game, spelled as on their other cards. Never a real name: this page and this repository are public. The "Made by" filter above the games is built from these.
 - the title and description
 - the artwork: the game's icon, [Cheetah Moon](#the-cheetah-moon) included, in its `<g class="cheetah-moon">` (`site/test/server.test.js` fails without it)
 
