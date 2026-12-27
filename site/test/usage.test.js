@@ -156,12 +156,16 @@ test('unlocking: an emailed link to this page, then a cookie for this site only'
     headers.append('Set-Cookie', 'userjwt=other; Path=/');
     return json({ ok: true }, 200, headers);
   }, async (ask, calls) => {
-    assert.strictEqual((await ask('POST', '/api/admin/unlock', { cookie: 'userjwt=kyle', origin: HERE })).status, 202);
+    assert.strictEqual((await ask('POST', '/api/admin/unlock', { cookie: 'userjwt=kyle', origin: HERE, body: { trust: 'yes' } })).status, 202);
     const r = await ask('POST', '/api/admin/unlock/confirm', { cookie: 'userjwt=kyle', origin: HERE, body: { token: 'tok' } });
     assert.strictEqual(r.status, 200);
     assert.deepStrictEqual(r.headers['set-cookie'], [good]);
     assert.ok(!r.text.includes('new'));
-    assert.deepStrictEqual(calls.map((c) => [c.key, c.body]), [['POST /v1/admin/unlock', { page: 'usage' }], ['POST /v1/admin/unlock/confirm', { token: 'tok' }]]);
+    assert.deepStrictEqual(calls.map((c) => [c.key, c.body]), [['POST /v1/admin/unlock', { page: 'usage', trust: false }], ['POST /v1/admin/unlock/confirm', { token: 'tok', trust: false }]]);
+    // On a device they trust, Bartenders is asked for a longer one.
+    await ask('POST', '/api/admin/unlock', { cookie: 'userjwt=kyle', origin: HERE, body: { trust: true } });
+    await ask('POST', '/api/admin/unlock/confirm', { cookie: 'userjwt=kyle', origin: HERE, body: { token: 'tok', trust: true } });
+    assert.deepStrictEqual(calls.slice(2).map((c) => c.body), [{ page: 'usage', trust: true }, { token: 'tok', trust: true }]);
   });
 });
 

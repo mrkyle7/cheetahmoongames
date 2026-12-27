@@ -11,8 +11,9 @@
 //   GET  /admin/usage       the page (public/usage.html): no data in it
 //   GET  /admin/usage.js    its script (public/usage-page.js)
 //   GET  /api/admin/usage   ?days=30: what it shows
-//   POST /api/admin/unlock  email the admin a link that unlocks the page
-//   POST /api/admin/unlock/confirm  { token }: use that link
+//   POST /api/admin/unlock  email the admin a link that unlocks the page;
+//                           { trust: true } for 90 days, not 12 hours
+//   POST /api/admin/unlock/confirm  { token, trust }: use that link
 //
 // Bartenders keeps it all, beside the accounts (its app/usage.py), and
 // decides who's an admin. The login cookie isn't enough, as every game's
@@ -101,7 +102,9 @@ function createUsage({ upstream, readJson, cookieOf, serveFile, cookieDomain = '
   async function sendLink(req, send) {
     const cookie = cookieOf(req);
     if (!cookie) return send(401, { error: 'Sign in first.' });
-    const r = await upstream('/v1/admin/unlock', { method: 'POST', body: { page: 'usage' }, cookie, timeoutMs: WAKE_MS });
+    const body = await readJson(req);
+    const trust = !!body && body.trust === true;
+    const r = await upstream('/v1/admin/unlock', { method: 'POST', body: { page: 'usage', trust }, cookie, timeoutMs: WAKE_MS });
     if (r.status === 202) return send(202, { ok: true });
     if (r.status === 400 && r.json && typeof r.json.error === 'string') return send(400, { error: r.json.error });
     return refused(r, send);
@@ -113,7 +116,7 @@ function createUsage({ upstream, readJson, cookieOf, serveFile, cookieDomain = '
     const body = await readJson(req);
     const token = body && typeof body.token === 'string' ? body.token : '';
     if (!token) return send(400, { error: "That didn't work." });
-    const r = await upstream('/v1/admin/unlock/confirm', { method: 'POST', body: { token }, cookie, timeoutMs: WAKE_MS });
+    const r = await upstream('/v1/admin/unlock/confirm', { method: 'POST', body: { token, trust: body.trust === true }, cookie, timeoutMs: WAKE_MS });
     if (r.status === 200) {
       // Only the unlock cookie, and only if it stays on this site.
       const unlocked = r.setCookies.filter((c) => c.startsWith(`${ADMIN_COOKIE}=`) && !/;\s*domain=/i.test(c));

@@ -35,6 +35,9 @@
         .link { font: inherit; color: var(--moon); background: none; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .link:focus-visible, .pick:focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; }
 
+        .trust { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 14px; cursor: pointer; }
+        .trust input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--moon); }
+
         .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 20px; }
         .filters label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); flex: 0 1 200px; min-width: 130px; }
         select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; width: 100%; min-height: 44px; }
@@ -105,7 +108,8 @@
 
         <section class="panel" id="locked" hidden>
             <h2>Confirm it's you</h2>
-            <p id="lockedText" role="status">Your sign-in is shared with every Cheetah Moon game, so this page needs one more step. We'll email you a link that unlocks it in this browser for 12 hours.</p>
+            <p id="lockedText" role="status">Your sign-in is shared with every Cheetah Moon game, so this page needs one more step. We'll email you a link that unlocks it in this browser for 12 hours, or 90 days on a device you trust.</p>
+            <label class="trust"><input id="trust" type="checkbox"> Trust this device for 90 days (only tick this on your own device)</label>
             <button class="primary" id="unlock" type="button">Email me a link</button>
         </section>
 
@@ -169,7 +173,7 @@
                     <button class="link" id="showMore" type="button" hidden></button>
                 </section>
             </div>
-            <p class="foot">This page updates every minute, and new play takes a minute or two to appear. Only signed-in players are counted, and only while they're actually playing: the page open in front of them and touched in the last 5 minutes. A session ends after 10 minutes away from the game. Times are in your time zone. Players and accounts are managed on the <a href="/admin">Bartenders admin page</a>.</p>
+            <p class="foot">This page updates every minute, and new play takes a minute or two to appear. Only signed-in players are counted, and only while they're actually playing: the page open in front of them and touched in the last 5 minutes. A session ends after 10 minutes away from the game. Times are in your time zone. Players, accounts and your trusted devices are managed on the <a href="/admin">Bartenders admin page</a>.</p>
         </div>
     </main>
     <script src="/admin/usage.js"></script>

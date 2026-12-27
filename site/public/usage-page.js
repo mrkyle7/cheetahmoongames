@@ -368,7 +368,7 @@
     $('unlock').addEventListener('click', function () {
       say('');
       $('unlock').disabled = true;
-      ask('/api/admin/unlock', { method: 'POST' }).catch(function () { return { ok: false, body: {} }; }).then(function (r) {
+      ask('/api/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trust: $('trust').checked }) }).catch(function () { return { ok: false, body: {} }; }).then(function (r) {
         $('unlock').disabled = false;
         if (!r.ok) return say(r.body.error || "Couldn't send the email. Please try again.");
         $('lockedText').textContent = "We've emailed you a link. Open it in this browser within an hour.";
@@ -386,12 +386,14 @@
     setInterval(refresh, 60 * 1000);
     document.addEventListener('visibilitychange', refresh);
 
-    // Opened from the emailed link: /admin/usage#unlock=<token>.
-    var token = new URLSearchParams(location.hash.slice(1)).get('unlock');
+    // Opened from the emailed link: /admin/usage#unlock=<token>, and
+    // &trust=1 if they chose to trust the device.
+    var link = new URLSearchParams(location.hash.slice(1));
+    var token = link.get('unlock');
     var unlocked = Promise.resolve(null);
     if (token) {
       history.replaceState(null, '', location.pathname);
-      unlocked = ask('/api/admin/unlock/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
+      unlocked = ask('/api/admin/unlock/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token, trust: link.get('trust') === '1' }) })
         .then(function (r) { return r.ok ? null : r.body.error; })
         .catch(function () { return "Couldn't unlock the page. Please try again."; });
     }
