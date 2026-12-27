@@ -448,8 +448,15 @@ locals {
       subdomain   = "the-elf"
       github_repo = "mrkyle7/the-elf"
 
-      # A one-player game that runs in the player's browser: nothing is shared
-      # between players, so the defaults do. Its bucket is in the-elf.tf.
+      # Friends playing together are WebSocket connections and their rooms live
+      # in memory: let a connection last an hour, and keep everyone in a room
+      # on one instance. A game for one runs in the player's browser. Its
+      # bucket is in the-elf.tf.
+      timeout          = "3600s"
+      session_affinity = true
+      concurrency      = 1000
+      max_instances    = 1
+
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-elf" }, local.keys_from_supabase)
     }
 
