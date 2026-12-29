@@ -15,6 +15,7 @@
 //   /api/breaks  the signed-in player's break reminder settings (see breaks.js)
 //   /admin/usage  who's playing what, for admins (see usage.js); /api/usage
 //                is where every game's pages report it (through break.js)
+//   /api/hot     the most played games, in order (see hot.js)
 //   /break.js    break reminders, loaded by every game's pages (public/break.js)
 //   /api/my-games  the games the signed-in player is in, and whose turn it is
 //                (see games.js)
@@ -37,6 +38,7 @@ const { createFamily } = require('./family');
 const { createMyGames } = require('./games');
 const { createBreaks } = require('./breaks');
 const { createUsage } = require('./usage');
+const { createHot } = require('./hot');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const ASSETS_DIR = path.join(PUBLIC_DIR, 'assets');
@@ -167,6 +169,8 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
     cookieDomain,
   });
 
+  const hot = createHot({ upstream: accounts.upstream, available: Boolean(bartendersUrl) });
+
   // The players' games, read straight from where each game keeps them. Which
   // buckets and databases is in the environment (see games.js).
   const myGames = createMyGames({
@@ -287,6 +291,7 @@ function createServer(env = process.env, { fetchImpl, gcsToken, myGamesOptions }
     }
 
     if (usage.handle(req, res, url, send)) return;
+    if (hot.handle(req, res, url, send)) return;
     if (breaks.handle(req, res, url, send)) return;
     if (accounts.handle(req, res, url, send)) return;
     if (family.handle(req, res, url, send)) return;

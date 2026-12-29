@@ -63,6 +63,7 @@ site/                  the home page: a small Node server with no dependencies
   public/family.html   parents and their children: see how they're doing in the games
   family.js            /api/family/*: who's whose parent, passed on to Bartenders
   usage.js             /api/usage, /admin/usage: who's playing what, for admins, kept by Bartenders
+  hot.js               /api/hot: the most played games, in order, for the home page's Hot filter
   games.js             /api/my-games: the signed-in player's games in progress, read from each game's storage
   account.js           /api/account/*: sign-in, passed on to Bartenders
 auth/                  auth.cheetahmoongames.com: one OAuth issuer for every game's MCP server (see auth/README.md)
@@ -108,11 +109,13 @@ BARTENDERS_URL=https://bartenders.cheetahmoongames.com npm start   # http://loca
 
 **Usage.** `/admin/usage` shows admins who's playing what, when and for how long, across every game. `break.js`, which every game's pages load, reports a signed-in player's play to `/api/usage`; `site/usage.js` works out the game from the page's address and passes it to Bartenders, which keeps it (its `app/usage.py`). An admin's sign-in isn't enough to see it: Bartenders emails them a link that unlocks the page in that browser for 12 hours, or 90 days if they tick "Trust this device". "Forget all my devices" on the Bartenders admin page ends every unlock.
 
+**Hot 🔥.** The home page can show the games played most this week (the last 7 days) or this month (the last 30), by signed-in players' total playing time. `/api/hot` (`site/hot.js`) gives their order, from Bartenders' `/v1/usage/popular`, and keeps it for ten minutes. It's public, so it never says who played or for how long. The page asks only when someone picks the filter, so a visit doesn't wake Bartenders.
+
 **Login alerts.** The account named by `login_alerts_to` (`terraform/variables.tf`, `kyle`) gets a push notification, on the devices where it turned on Bartenders notifications, when a player turns up after 6+ hours away: signing in, or opening the home page or any game with a saved sign-in. Nothing more until they've been away 6 hours again. Games report the players they see through their `auth.js` to `/api/account/seen`, which passes it to Bartenders; the home page's own visits are counted when it asks Bartenders who's signed in. Guests (people playing The Boxer or Catch the Flag under a typed name) count too, per game and name: the game's server reports them with `auth.guestSeen(name)`, which vouches for them with a Google identity token for the game's Cloud Run service account, passed on by `/api/account/guest-seen`. Bartenders' `app/activity.py` decides who's back.
 
 Besides that, the server handles traffic for Bartenders, which used to live on this domain:
 
-- Every path other than `/`, `/login`, `/reset-password`, `/verify-email`, `/delete-account`, `/profile`, `/family`, `/admin/usage`, `/api/usage`, `/api/admin/*`, `/api/account/*`, `/api/family/*`, `/assets/*`, `/manifest.webmanifest`, `/sw.js` and `/healthz` redirects (307) to the same path on `BARTENDERS_URL`, so old game links, bookmarks and push notifications keep working.
+- Every path other than `/`, `/login`, `/reset-password`, `/verify-email`, `/delete-account`, `/profile`, `/family`, `/admin/usage`, `/api/usage`, `/api/hot`, `/api/admin/*`, `/api/account/*`, `/api/family/*`, `/assets/*`, `/manifest.webmanifest`, `/sw.js` and `/healthz` redirects (307) to the same path on `BARTENDERS_URL`, so old game links, bookmarks and push notifications keep working.
 - `/sw.js` serves a service worker that unregisters itself, which clears out the one Bartenders installed on this domain.
 - **Installing:** the home page installs as an app that opens without the browser's bar (`site/public/manifest.webmanifest`, `display: standalone`; icons in `site/public/assets/icons/`, rendered from `favicon.svg` with `scripts/render-icons.js`). Every page links the manifest and the Apple icon. Chrome no longer needs a service worker to install, so `/sw.js` still only retires the old one. Games are on their own subdomains, so a game opened from the installed home page shows a slim bar with its address; each game installs as its own app too.
 - A Bartenders login cookie from before the move only belongs to this domain. The server moves it onto `COOKIE_DOMAIN` (the whole of `cheetahmoongames.com`), so players stay logged in when they follow a link to the game.

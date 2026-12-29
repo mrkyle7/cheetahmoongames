@@ -12,7 +12,7 @@ The Cheetah Moon Games home page (`site/`), the shared sign-in, and the Terrafor
 cd site && npm test    # unit tests (also run in CI)
 ```
 
-**Usage** (`site/usage.js`, `/admin/usage`, and the reporting in `break.js`) is every player's activity, children's included. Only Bartenders decides who sees it: an admin whose browser is unlocked by an emailed link (`__Host-bocadmin`, a cookie with no Domain, so no game is sent it). Never add these routes to `GAME_ROUTES` except `/api/usage` (which only records), never answer another origin on `/api/admin/*`, never put data in the page itself, and take the game from the request's Origin, not its body. Reporting must never slow or break a game.
+**Usage** (`site/usage.js`, `/admin/usage`, and the reporting in `break.js`) is every player's activity, children's included. Only Bartenders decides who sees it: an admin whose browser is unlocked by an emailed link (`__Host-bocadmin`, a cookie with no Domain, so no game is sent it). Never add these routes to `GAME_ROUTES` except `/api/usage` (which only records), never answer another origin on `/api/admin/*`, never put data in the page itself, and take the game from the request's Origin, not its body. Reporting must never slow or break a game. The one public part is `/api/hot` (`site/hot.js`), the order of the most played games: never add times, counts or players to it.
 
 ## "Your games" holds secrets: keep it that way
 
