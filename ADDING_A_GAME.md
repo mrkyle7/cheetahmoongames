@@ -154,6 +154,7 @@ Copy one of the `<a class="game ...">` blocks in the `games` section and change:
 - the link
 - the `aria-label`
 - the `data-author`: the first name of whoever made the game, spelled as on their other cards. The "Made by" filter above the games is built from these.
+- the `data-added`: the day the card goes live, as `YYYY-MM-DD`. The game gets a "New" badge, and shows under the "New" filter, for the 7 days after it. If the pull request waits a while, set it again before merging.
 - the title and description
 - the artwork: the game's icon, [Cheetah Moon](#the-cheetah-moon) included, in its `<g class="cheetah-moon">` (`site/test/server.test.js` fails without it)
 

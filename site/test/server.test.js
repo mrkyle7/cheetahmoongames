@@ -204,3 +204,17 @@ test('every game card says who made it, for the "Made by" filter', async () => {
     for (const [tag, name] of cards) assert.match(tag, /data-author="[^"\s][^"]*"/, `the ${name} card needs a data-author`);
   });
 });
+
+test('every game card says when it was added, for the "New" filter and badge', async () => {
+  await withServer(ENV, async (get) => {
+    const cards = [...(await get('GET', '/')).body.matchAll(/<a class="game ([\w-]+)"[^>]*>/g)];
+    assert.ok(cards.length > 0);
+    for (const [tag, name] of cards) {
+      const added = (/data-added="(\d{4}-\d{2}-\d{2})"/.exec(tag) || [])[1];
+      const at = Date.parse(added);
+      assert.ok(at && new Date(at).toISOString().startsWith(added), `the ${name} card needs a data-added, as YYYY-MM-DD`);
+      // A date far ahead, such as the wrong year, would leave it "new" for too long.
+      assert.ok(at < Date.now() + 30 * 86400000, `the ${name} card's data-added is a long way ahead`);
+    }
+  });
+});

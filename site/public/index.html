@@ -63,7 +63,7 @@
 
         .game[hidden] { display: none; }
 
-        /* Pick the most played, or who made them, to see only those games. */
+        /* Pick the newest, the most played, or who made them, to see only those games. */
         .authors {
             display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
             margin: 0 0 22px; padding: 0; border: 0; min-width: 0;
@@ -84,6 +84,10 @@
         .hot-rank {
             position: absolute; top: -17px; left: 16px; padding: 4px 13px; border-radius: 999px;
             background: var(--moon); color: #1a1405; font-weight: 700;
+        }
+        .new-badge {
+            position: absolute; top: -17px; right: 16px; padding: 4px 13px; border-radius: 999px;
+            background: #7be0b0; color: #06281a; font-weight: 700;
         }
 
         .art {
@@ -305,7 +309,12 @@
             </div>
         </details>
 
-        <!-- Both shown by the script below. -->
+        <!-- All three shown by the script below; this one only when there's a new game. -->
+        <fieldset class="authors" id="new" hidden>
+            <legend>New <span aria-hidden="true">&#x2728;</span></legend>
+            <label><input type="checkbox" id="new-only"><span>Added in the last 7 days</span></label>
+        </fieldset>
+
         <fieldset class="authors" id="hot" hidden>
             <legend>Hot <span aria-hidden="true">&#x1F525;</span></legend>
             <label><input type="radio" name="hot" value="" checked><span>All games</span></label>
@@ -322,7 +331,7 @@
 
         <section class="games" aria-label="Games">
             <a class="game bartenders" href="https://bartenders.cheetahmoongames.com/"
-               aria-label="Play Bartenders of Corfu" data-author="Kyle">
+               aria-label="Play Bartenders of Corfu" data-author="Kyle" data-added="2026-09-29">
                 <div class="art">
                     <img src="/assets/bartenders.jpg" alt="" width="640" height="640">
                     <svg class="over" viewBox="0 0 512 512" aria-hidden="true">
@@ -344,7 +353,7 @@
             </a>
 
             <a class="game boxer" href="https://boxer.cheetahmoongames.com/"
-               aria-label="Play The Boxer" data-author="Zeffen">
+               aria-label="Play The Boxer" data-author="Zeffen" data-added="2026-09-29">
                 <div class="art">
                     <svg viewBox="0 0 200 150" aria-hidden="true">
                         <g class="cheetah-moon">
@@ -371,7 +380,7 @@
             </a>
 
             <a class="game bezique" href="https://bezique.cheetahmoongames.com/"
-               aria-label="Play Bezique" data-author="Kyle">
+               aria-label="Play Bezique" data-author="Kyle" data-added="2026-09-29">
                 <div class="art">
                     <!-- A bezique: the queen of spades and the jack of diamonds. -->
                     <svg viewBox="0 0 200 150" aria-hidden="true">
@@ -403,7 +412,7 @@
             </a>
 
             <a class="game flag" href="https://catch-the-flag.cheetahmoongames.com/"
-               aria-label="Play Catch The Flag" data-author="Luna">
+               aria-label="Play Catch The Flag" data-author="Luna" data-added="2026-09-30">
                 <div class="art">
                     <!-- The game's icon: a flag on the field under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -424,7 +433,7 @@
             </a>
 
             <a class="game keep" href="https://kings-keep.cheetahmoongames.com/"
-               aria-label="Play King's Keep" data-author="Dan">
+               aria-label="Play King's Keep" data-author="Dan" data-added="2026-10-02">
                 <div class="art">
                     <!-- The game's icon: a gold crown on the keep's red tower. -->
                     <img src="/assets/kings-keep.png" alt="" width="420" height="420">
@@ -447,7 +456,7 @@
             </a>
 
             <a class="game thefootball" href="https://the-football.cheetahmoongames.com/"
-               aria-label="Play The Football" data-author="Kyle">
+               aria-label="Play The Football" data-author="Kyle" data-added="2026-12-10">
                 <div class="art">
                     <!-- The game's icon: a ball on the centre spot of a floodlit pitch. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -477,7 +486,7 @@
             </a>
 
             <a class="game shootout" href="https://football-shootout.cheetahmoongames.com/"
-               aria-label="Play Football Shootout" data-author="Ludo">
+               aria-label="Play Football Shootout" data-author="Ludo" data-added="2026-10-18">
                 <div class="art">
                     <!-- The game's icon: a ball in the top corner of the net. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -508,7 +517,7 @@
             </a>
 
             <a class="game slow" href="https://slow-chess.cheetahmoongames.com/"
-               aria-label="Play Slow Chess" data-author="Kyle">
+               aria-label="Play Slow Chess" data-author="Kyle" data-added="2026-10-20">
                 <div class="art">
                     <!-- The game's icon: a chess clock with a pawn waiting on top. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -539,7 +548,7 @@
                 </div>
             </a>
             <a class="game hideseek" href="https://hide-and-seek.cheetahmoongames.com/"
-               aria-label="Play Hide And Seek" data-author="Luna">
+               aria-label="Play Hide And Seek" data-author="Luna" data-added="2026-10-24">
                 <div class="art">
                     <!-- The game's icon: a kid peeking over a bush, with a hiding-spot star. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -573,7 +582,7 @@
             </a>
 
             <a class="game fishtales" href="https://fish-tales.cheetahmoongames.com/"
-               aria-label="Play Fish Tales" data-author="Tamzin">
+               aria-label="Play Fish Tales" data-author="Tamzin" data-added="2026-10-28">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea, by a pearl in its shell. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -602,7 +611,7 @@
             </a>
 
             <a class="game mermaids" href="https://secret-mermaids.cheetahmoongames.com/"
-               aria-label="Play Secret Mermaids" data-author="Kyle">
+               aria-label="Play Secret Mermaids" data-author="Kyle" data-added="2026-10-28">
                 <div class="art">
                     <!-- The game's icon: a mermaid's tail rising out of the sea at night, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -634,7 +643,7 @@
             </a>
 
             <a class="game cars" href="https://cars.cheetahmoongames.com/"
-               aria-label="Play The Cars" data-author="Zeffen">
+               aria-label="Play The Cars" data-author="Zeffen" data-added="2026-10-28">
                 <div class="art">
                     <!-- The game's icon: a red race car seen from above, on the road under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -668,7 +677,7 @@
             </a>
 
             <a class="game pirates" href="https://pirates.cheetahmoongames.com/"
-               aria-label="Play The Pirates" data-author="Zeffen">
+               aria-label="Play The Pirates" data-author="Zeffen" data-added="2026-10-31">
                 <div class="art">
                     <!-- The game's icon: a pirate ship with a skull-and-crossbones sail, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -703,7 +712,7 @@
             </a>
 
             <a class="game builder" href="https://builder.cheetahmoongames.com/"
-               aria-label="Play The Builder" data-author="Zeffen">
+               aria-label="Play The Builder" data-author="Zeffen" data-added="2026-12-05">
                 <div class="art">
                     <!-- The game's icon: a hard hat over a spirit level, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -726,7 +735,7 @@
             </a>
 
             <a class="game spells" href="https://spell-battle.cheetahmoongames.com/"
-               aria-label="Play Spell Battle" data-author="Zeffen">
+               aria-label="Play Spell Battle" data-author="Zeffen" data-added="2026-10-26">
                 <div class="art">
                     <!-- The game's icon: a wizard's hat and a wand casting a star, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -759,7 +768,7 @@
             </a>
 
             <a class="game dusty" href="https://the-dusty-maze.cheetahmoongames.com/"
-               aria-label="Play The Dusty Maze" data-author="Luna">
+               aria-label="Play The Dusty Maze" data-author="Luna" data-added="2026-12-10">
                 <div class="art">
                     <!-- The game's icon: a sandy maze with a red diamond at its heart, under the Cheetah Moon on a dusty evening. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -799,7 +808,7 @@
             </a>
 
             <a class="game fairies" href="https://the-fairies.cheetahmoongames.com/"
-               aria-label="Play The Fairies" data-author="Zeffen">
+               aria-label="Play The Fairies" data-author="Zeffen" data-added="2026-12-13">
                 <div class="art">
                     <!-- The game's icon: a tree house in a fir tree, and a fairy. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -826,7 +835,7 @@
             </a>
 
             <a class="game cook" href="https://the-cook.cheetahmoongames.com/"
-               aria-label="Play The Cook" data-author="Zeffen">
+               aria-label="Play The Cook" data-author="Zeffen" data-added="2026-12-22">
                 <div class="art">
                     <!-- The game's icon: a frying pan under a cook's hat. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -857,7 +866,7 @@
             </a>
 
             <a class="game shapeshifter" href="https://the-shapeshifter.cheetahmoongames.com/"
-               aria-label="Play The Shapeshifter" data-author="Kyle">
+               aria-label="Play The Shapeshifter" data-author="Kyle" data-added="2026-12-22">
                 <div class="art">
                     <!-- The game's icon: someone in a lit doorway, casting a cat's shadow, under a small Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 0 752 512" aria-hidden="true">
@@ -899,7 +908,7 @@
             </a>
 
             <a class="game elf" href="https://the-elf.cheetahmoongames.com/"
-               aria-label="Play The Elf" data-author="Zeffen">
+               aria-label="Play The Elf" data-author="Zeffen" data-added="2026-12-23">
                 <div class="art">
                     <!-- The game's icon: the naughty elf, out at night under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -936,7 +945,7 @@
             </a>
 
             <a class="game party" href="https://the-party.cheetahmoongames.com/"
-               aria-label="Play The Party" data-author="Luna">
+               aria-label="Play The Party" data-author="Luna" data-added="2026-12-23">
                 <div class="art">
                     <!-- The game's icon: a party cake cut into four quarters, one lifted out, under the Cheetah Moon. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -969,7 +978,7 @@
             </a>
 
             <a class="game microracer" href="https://micro-racer.cheetahmoongames.com/"
-               aria-label="Play Micro Racer" data-author="Jack">
+               aria-label="Play Micro Racer" data-author="Jack" data-added="2026-12-23">
                 <div class="art">
                     <!-- The game's icon, a toy rally car seen from above, sliding round a kerb, with the Cheetah Moon added. The game's own icon doesn't have the Moon, as the owner asked. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -1010,7 +1019,7 @@
             </a>
 
             <a class="game lastknown" href="https://last-known-position.cheetahmoongames.com/"
-               aria-label="Play Last Known Position" data-author="Jack">
+               aria-label="Play Last Known Position" data-author="Jack" data-added="2026-12-26">
                 <div class="art">
                     <!-- The game's icon, a periscope coming up under the Cheetah Moon with a carrier on the horizon, widened. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -1043,7 +1052,7 @@
             </a>
 
             <a class="game tabletop" href="https://tabletop-railway.cheetahmoongames.com/"
-               aria-label="Play Tabletop Railway" data-author="Jack">
+               aria-label="Play Tabletop Railway" data-author="Jack" data-added="2026-12-29">
                 <div class="art">
                     <!-- The game's icon, a little tank engine crossing the dining table under the Cheetah Moon, widened. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 0 682 512" aria-hidden="true">
@@ -1087,7 +1096,7 @@
             </a>
 
             <a class="game science" href="https://crazy-science.cheetahmoongames.com/"
-               aria-label="Play Crazy Science" data-author="Zeffen">
+               aria-label="Play Crazy Science" data-author="Zeffen" data-added="2026-11-11">
                 <div class="art">
                     <!-- From the game: scientists round the lab's model Solar System, with the team's rocket behind. -->
                     <img src="/assets/crazy-science.jpg" alt="" width="800" height="500">
@@ -1110,7 +1119,7 @@
             </a>
 
             <a class="game shapes" href="https://shapes.cheetahmoongames.com/"
-               aria-label="Play The Shapes" data-author="Luna">
+               aria-label="Play The Shapes" data-author="Luna" data-added="2026-11-11">
                 <div class="art">
                     <!-- The game's icon: a triangle, a square and a circle, smiling, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1144,7 +1153,7 @@
             </a>
 
             <a class="game etymon" href="https://etymon.cheetahmoongames.com/"
-               aria-label="Play Etymon" data-author="Kyle">
+               aria-label="Play Etymon" data-author="Kyle" data-added="2026-10-23">
                 <div class="art">
                     <!-- The game's icon: a word's route across the map of meaning, sense to sense. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1166,7 +1175,7 @@
             </a>
 
             <a class="game guess" href="https://guess-what-it-is.cheetahmoongames.com/"
-               aria-label="Play Guess What It Is" data-author="Luna">
+               aria-label="Play Guess What It Is" data-author="Luna" data-added="2026-11-15">
                 <div class="art">
                     <!-- The game's icon: a magnifying glass over a paw print, under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1193,7 +1202,7 @@
             </a>
 
             <a class="game mylife" href="https://my-life.cheetahmoongames.com/"
-               aria-label="Play My Life" data-author="Zeffen">
+               aria-label="Play My Life" data-author="Zeffen" data-added="2026-11-18">
                 <div class="art">
                     <!-- The game's icon: a sleepy newborn under the Cheetah Moon. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1217,7 +1226,7 @@
             </a>
 
             <a class="game adventure" href="https://the-adventure.cheetahmoongames.com/"
-               aria-label="Play The Adventure" data-author="Kyle">
+               aria-label="Play The Adventure" data-author="Kyle" data-added="2026-11-21">
                 <div class="art">
                     <!-- The game's icon: the broken Moon with the Ember at its heart, and a little fox. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1261,7 +1270,7 @@
             </a>
 
             <a class="game birdwatcher" href="https://the-birdwatcher.cheetahmoongames.com/"
-               aria-label="Play The Bird Watcher" data-author="Zeffen">
+               aria-label="Play The Bird Watcher" data-author="Zeffen" data-added="2026-12-24">
                 <div class="art">
                     <!-- The game's icon: a kingfisher at dusk under the Cheetah Moon. -->
                     <svg viewBox="-62 34 640 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -1306,7 +1315,7 @@
             </a>
 
             <a class="game leaves" href="https://the-leaves.cheetahmoongames.com/"
-               aria-label="Play The Leaves" data-author="Luna">
+               aria-label="Play The Leaves" data-author="Luna" data-added="2026-12-03">
                 <div class="art">
                     <!-- The game's icon: a painted leaf falling past a pale sun. -->
                     <img src="/assets/the-leaves.png" alt="" width="420" height="420">
@@ -1319,7 +1328,7 @@
             </a>
 
             <a class="game musicfestival" href="https://the-music-festival.cheetahmoongames.com/"
-               aria-label="Play The Music Festival: a prototype, work in progress" data-author="Dan">
+               aria-label="Play The Music Festival: a prototype, work in progress" data-author="Dan" data-added="2026-12-29">
                 <div class="art">
                     <!-- The game's icon: the Cheetah Moon over a stage built from tiles, with a crowd of meeple. -->
                     <svg viewBox="-120 0 752 512" aria-hidden="true">
@@ -1540,12 +1549,14 @@
     </script>
 
     <script>
-        // Show only one author's games (each card's data-author), or the most
-        // played (/api/hot, known by each card's subdomain), or both: that
-        // author's most played. The choices last until the tab is closed, so
+        // Show only the new games (each card's data-added), one author's games
+        // (data-author), the most played (/api/hot, known by each card's
+        // subdomain), or any of them together: that author's most played new
+        // games. New games also get a badge. The choices last until the tab is closed, so
         // they're still there when a player comes back from a game.
         (function () {
             const HOT_GAMES = 6;
+            const NEW_DAYS = 7;
             const box = document.getElementById('authors');
             const count = document.getElementById('authors-count');
             const hotBox = document.getElementById('hot');
@@ -1554,6 +1565,12 @@
             const cards = [...document.querySelectorAll('.game')];
             const authors = [...new Set(cards.map((c) => c.dataset.author).filter(Boolean))].sort();
             const nameOf = (card) => new URL(card.href).hostname.split('.')[0];
+            // Whole days (UTC), so a game added on the 1st is new to the end of the 8th.
+            const addedOn = (card) => Date.parse(card.dataset.added); // NaN without one: not new
+            const isNew = (card) => Math.floor((Date.now() - addedOn(card)) / 86400000) <= NEW_DAYS;
+            const newCards = cards.filter(isNew);
+            const newBox = document.getElementById('new');
+            const newOnly = document.getElementById('new-only');
             let hot = null; // what /api/hot said
             let asking = false;
 
@@ -1567,12 +1584,14 @@
             }
             let author = recall('games-author', authors);
             let period = recall('games-hot', ['week', 'month']);
+            newOnly.checked = newCards.length > 0 && recall('games-new', ['yes']) === 'yes';
 
             function show() {
-                const theirs = cards.filter((c) => !author || c.dataset.author === author);
+                const theirs = cards.filter((c) => (!author || c.dataset.author === author) &&
+                    (!newOnly.checked || newCards.includes(c)));
                 // Until we know what's hot, everything stays on show.
                 const ranking = period && hot ? hot[period] : null;
-                let shown = theirs;
+                let shown = newOnly.checked ? [...theirs].sort((a, b) => addedOn(b) - addedOn(a)) : theirs;
                 if (ranking) {
                     const place = (card) => ranking.indexOf(nameOf(card));
                     shown = theirs.filter((c) => place(c) >= 0).sort((a, b) => place(a) - place(b)).slice(0, HOT_GAMES);
@@ -1581,7 +1600,7 @@
                 for (const card of cards) card.hidden = !shown.includes(card);
                 // Moved, not just drawn in order, so the keyboard and screen
                 // readers follow the same order.
-                const order = ranking ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
+                const order = ranking || newOnly.checked ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
                 if (order.some((card, i) => grid.children[i] !== card)) grid.prepend(...order);
                 if (ranking) {
                     shown.forEach((card, i) => {
@@ -1623,13 +1642,26 @@
                 count.before(label);
             }
             for (const input of hotBox.querySelectorAll('input')) input.checked = input.value === period;
+            for (const card of newCards) {
+                const badge = document.createElement('span');
+                badge.className = 'new-badge';
+                badge.textContent = 'New';
+                card.querySelector('.body').append(badge);
+                // The card's label is read out instead of what's in it.
+                card.setAttribute('aria-label', card.getAttribute('aria-label') + ' (new)');
+            }
             show();
             box.hidden = false;
             hotBox.hidden = false;
+            newBox.hidden = newCards.length === 0;
             if (period) ask();
             box.addEventListener('change', (e) => {
                 author = e.target.value;
                 keep('games-author', author);
+                show();
+            });
+            newOnly.addEventListener('change', () => {
+                keep('games-new', newOnly.checked ? 'yes' : '');
                 show();
             });
             // A click, not a change, so picking the same one again retries.
