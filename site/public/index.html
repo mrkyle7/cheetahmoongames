@@ -121,6 +121,8 @@
         .mermaids .art svg { width: 100%; height: 100%; }
         .cars .art { background: #2e7d32; }
         .cars .art svg { width: 100%; height: 100%; }
+        .musicfestival .art { background: #1b1733; }
+        .musicfestival .art svg { width: 100%; height: 100%; }
         .leaves .art { background: #f4ecd9; grid-template-rows: 100%; }
         .leaves .art img { width: 100%; height: 100%; object-fit: contain; }
         .pirates .art { background: #0b2a43; }
@@ -242,6 +244,7 @@
         .fishtales .play { background: #1b6fa8; }
         .mermaids .play { background: #156a85; }
         .cars .play { background: #b71c1c; }
+        .musicfestival .play { background: #6a3fd1; }
         .leaves .play { background: #44744a; }
         .pirates .play { background: #8a4b14; }
         .builder .play { background: #8a5a00; }
@@ -1312,6 +1315,40 @@
                     <h2>The Leaves</h2>
                     <p>Tap the numbered leaves in order and watch them drift down, then find the bugs hiding in the tree. Counting, times tables and number patterns for ages 5 to 10, painted like a storybook.</p>
                     <span class="play">Play The Leaves</span>
+                </div>
+            </a>
+
+            <a class="game musicfestival" href="https://the-music-festival.cheetahmoongames.com/"
+               aria-label="Play The Music Festival: a prototype, work in progress" data-author="Dan">
+                <div class="art">
+                    <!-- The game's icon: the Cheetah Moon over a stage built from tiles, with a crowd of meeple. -->
+                    <svg viewBox="-120 0 752 512" aria-hidden="true">
+                      <g class="cheetah-moon">
+                        <circle cx="256" cy="130" r="80" fill="#f3d36b"/>
+                        <circle cx="228" cy="98" r="13" fill="#8a6410"/>
+                        <circle cx="274" cy="86" r="10" fill="#8a6410"/>
+                        <circle cx="206" cy="142" r="10" fill="#8a6410"/>
+                        <circle cx="254" cy="138" r="13" fill="#8a6410"/>
+                        <circle cx="300" cy="124" r="11" fill="#8a6410"/>
+                        <circle cx="238" cy="182" r="9" fill="#8a6410"/>
+                        <circle cx="286" cy="170" r="9" fill="#8a6410"/>
+                      </g>
+                      <g stroke="#1b1733" stroke-width="7" stroke-linejoin="round">
+                        <path d="M86 236h85v85h170v-85h85v170H86z" fill="#f08070"/>
+                        <path d="M171 236v85h170v-85" fill="none"/>
+                        <path d="M86 321h85v85M426 321h-85v85M256 321v85" fill="none" stroke-opacity=".45"/>
+                      </g>
+                      <path d="M-120 400h752v112h-752z" fill="#5f9e5a"/>
+                      <defs><path id="festival-meeple" d="M50 5C62 5 68 14 67 24 66 31 64 33 66 35 78 40 97 48 97 58 97 66 86 67 72 64 74 74 84 84 86 94 86 98 84 98 80 98H60C57 98 56 90 50 84 44 90 43 98 40 98H20C16 98 14 98 14 94 16 84 26 74 28 64 14 67 3 66 3 58 3 48 22 40 34 35 36 33 34 31 33 24 32 14 38 5 50 5Z" stroke="#1b1733" stroke-width="5"/></defs>
+                      <use href="#festival-meeple" transform="translate(96 334) scale(1.25)" fill="#6cb8e6"/>
+                      <use href="#festival-meeple" transform="translate(291 334) scale(1.25)" fill="#f6b93b"/>
+                      <use href="#festival-meeple" transform="translate(186 340) scale(1.4)" fill="#f7f5ee"/>
+                    </svg>
+                </div>
+                <div class="body">
+                    <h2>The Music Festival</h2>
+                    <p><strong>Prototype: work in progress.</strong> A sandbox for a new board game, with no rules yet. Share a room with friends, design your own tiles, stack them on the grid, and add meeple, pencil marks and scores.</p>
+                    <span class="play">Try the prototype</span>
                 </div>
             </a>
 
