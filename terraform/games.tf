@@ -443,6 +443,18 @@ locals {
       env = merge({ GAMES_BUCKET = "${var.project_name}-last-known-position" }, local.keys_from_supabase)
     }
 
+    tabletop-railway = {
+      name        = "tabletop-railway"
+      subdomain   = "tabletop-railway"
+      github_repo = "jpsleigh-create/tabletop-railway"
+
+      # Deploys from its author's own repo. A one-player game that runs in the
+      # player's browser: nothing is shared between players, so the defaults
+      # do. Signed-in players' railways and stars are saved in its bucket
+      # (tabletop-railway.tf). Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-tabletop-railway" }, local.keys_from_supabase)
+    }
+
     the-elf = {
       name        = "the-elf"
       subdomain   = "the-elf"
