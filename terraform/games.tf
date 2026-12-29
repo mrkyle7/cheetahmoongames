@@ -492,6 +492,24 @@ locals {
       # Its bucket is in the-party.tf.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-party" }, local.keys_from_supabase)
     }
+
+    the-music-festival = {
+      name        = "the-music-festival"
+      subdomain   = "the-music-festival"
+      github_repo = "mrkyle7/the-music-festival"
+
+      # Rooms live in memory, so everyone in one must reach the same instance.
+      # Each open page keeps a server-sent events stream open for updates:
+      # let one last an hour (the page reconnects after) and let one
+      # instance hold many.
+      max_instances = 1
+      timeout       = "3600s"
+      concurrency   = 1000
+
+      # Rooms are saved here soon after every change (the-music-festival.tf).
+      # Login keys from Bartenders' database.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-music-festival" }, local.keys_from_supabase)
+    }
   }
 }
 
