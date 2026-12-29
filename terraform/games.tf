@@ -510,6 +510,22 @@ locals {
       # Login keys from Bartenders' database.
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-music-festival" }, local.keys_from_supabase)
     }
+
+    the-tag = {
+      name        = "the-tag"
+      subdomain   = "the-tag"
+      github_repo = "mrkyle7/the-tag"
+
+      # Everyone playing together is a WebSocket connection to a game that runs
+      # in this server's memory: let a connection last an hour, and keep
+      # everyone on one instance. Its bucket is in the-tag.tf.
+      timeout          = "3600s"
+      session_affinity = true
+      concurrency      = 1000
+      max_instances    = 1
+
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-tag" }, local.keys_from_supabase)
+    }
   }
 }
 
