@@ -526,6 +526,20 @@ locals {
 
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-tag" }, local.keys_from_supabase)
     }
+
+    climbing-stacks = {
+      name        = "climbing-stacks"
+      subdomain   = "climbing-stacks"
+      github_repo = "mrkyle7/climbing-stacks"
+
+      # A one-player climbing game for young children that runs in the
+      # player's browser. The server's memory only holds who's looking at the
+      # game (so they aren't sent a notification), which needs one instance.
+      # Its bucket is in climbing-stacks.tf.
+      max_instances = 1
+
+      env = merge({ GAMES_BUCKET = "${var.project_name}-climbing-stacks" }, local.keys_from_supabase)
+    }
   }
 }
 
