@@ -52,7 +52,9 @@
     .version { font-size: 12px; color: var(--muted); white-space: nowrap; }
     .foot { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   </style>
-  <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game (ADDING_A_GAME.md) -->
+  <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game (ADDING_A_GAME.md).
+       The meta says whether it's live or turn-based: live games can show a countdown to the next break. -->
+  <meta name="cheetahmoon-game" content="__KIND__">
   <script src="https://cheetahmoongames.com/break.js" defer></script>
 </head>
 <body>

@@ -7,16 +7,18 @@
 //
 //   GET  /api/breaks   the signed-in player's settings, for break.js on every
 //                      game's subdomain (CORS, with the cookie): { enabled,
-//                      play, break, snooze, canDismiss, canChange }. Signed
-//                      out, or if Bartenders doesn't answer, the defaults.
-//   POST /api/breaks   { enabled, play, break, snooze }: change your own, on
-//                      /profile. A parent changes a child's on /family
-//                      (POST /api/family/breaks).
+//                      play, break, snooze, canDismiss, clock, canChange }.
+//                      Signed out, or if Bartenders doesn't answer, the
+//                      defaults.
+//   POST /api/breaks   { enabled, play, break, snooze, clock }: change your
+//                      own, on /profile. A child may change only `clock` (the
+//                      countdown to the next break in live games); a parent
+//                      changes the rest on /family (POST /api/family/breaks).
 //
 // Nothing here is secret, but the answer is still only the signed-in
 // player's own.
 
-const DEFAULTS = { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true, canChange: false };
+const DEFAULTS = { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true, clock: false, canChange: false };
 const UNAVAILABLE = "That didn't work. Please try again in a minute.";
 
 function pick(json, signedIn) {
@@ -25,6 +27,7 @@ function pick(json, signedIn) {
     if (typeof json.enabled === 'boolean') out.enabled = json.enabled;
     for (const k of ['play', 'break', 'snooze']) if (Number.isInteger(json[k])) out[k] = json[k];
     if (typeof json.canDismiss === 'boolean') out.canDismiss = json.canDismiss;
+    if (typeof json.clock === 'boolean') out.clock = json.clock;
     out.managed = json.managed === true;
   }
   out.signedIn = signedIn;
@@ -57,6 +60,7 @@ function createBreaks({ upstream, readJson, cookieOf, available = true }) {
     if (!body) return send(400, { error: "That didn't work." });
     const values = {};
     if (typeof body.enabled === 'boolean') values.enabled = body.enabled;
+    if (typeof body.clock === 'boolean') values.clock = body.clock;
     for (const k of ['play', 'break', 'snooze']) if (body[k] !== undefined) values[k] = body[k];
     const r = await upstream('/v1/breaks', { method: 'POST', body: values, cookie });
     if (r.status === 200) return send(200, pick(r.json, true));

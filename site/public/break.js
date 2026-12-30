@@ -36,6 +36,11 @@
 //                                   it's gone (the player resumes the game
 //                                   from its own pause screen, or it resumes)
 //
+// A live game also says so in its <head>, with
+// <meta name="cheetahmoon-game" content="live">. If the player turned on the
+// countdown (`clock` in their settings, off to start with), a small clock in
+// the top right corner counts down to their next break there.
+//
 // A game can load before this does, so it should call busy() through
 // `window.CheetahMoon && CheetahMoon.breaks && CheetahMoon.breaks.busy(...)`,
 // or set `window.CheetahMoon = { busy: true }` before it loads.
@@ -46,7 +51,7 @@
   'use strict';
 
   var MINUTE = 60;
-  var DEFAULTS = { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true, canChange: false };
+  var DEFAULTS = { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true, clock: false, canChange: false };
   var IDLE = 5 * MINUTE; // no input for this long and the player isn't playing
   var WARNING = 1 * MINUTE; // a child who can't dismiss it gets this long to finish up
   var BUSY_CAP = 10 * MINUTE; // the longest a busy game can hold a reminder back
@@ -76,6 +81,7 @@
       break: clamp(s.break, 1, 60, DEFAULTS.break),
       snooze: clamp(s.snooze, 1, 30, DEFAULTS.snooze),
       canDismiss: s.canDismiss !== false,
+      clock: s.clock === true,
       canChange: s.canChange === true,
     };
   }
@@ -153,6 +159,23 @@
     return Boolean(state) && !state.lock && (cleanSettings(settings).canDismiss || state.snoozes < 1);
   }
 
+  // The countdown in the corner of live games: seconds to the next reminder,
+  // or null when there's none to count down to (reminders off, or on a break).
+  // A stretch not started yet is a whole one.
+  function untilBreak(state, settings, now) {
+    var cfg = cleanSettings(settings);
+    if (!cfg.enabled) return null;
+    if (!state) return cfg.play * MINUTE;
+    if (state.lock) return null;
+    return Math.max(0, state.due - now);
+  }
+
+  function countdown(secs) {
+    secs = Math.max(0, Math.floor(secs));
+    var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, s = secs % 60;
+    return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
   function minutesPlayed(state, now) {
     return state ? Math.max(0, Math.round((now - state.start) / MINUTE)) : 0;
   }
@@ -202,20 +225,21 @@
   // The settings cookie: when they were fetched, then each setting.
   function parseSettingsCookie(value) {
     var parts = String(value || '').split('.');
-    if (parts.length !== 7) return null;
+    if (parts.length !== 7 && parts.length !== 8) return null; // 7: from before the clock
     var n = parts.map(Number);
     if (n.some(function (x) { return !isFinite(x); })) return null;
     return {
       fetched: n[0],
       settings: cleanSettings({
         enabled: n[1] === 1, play: n[2], break: n[3], snooze: n[4], canDismiss: n[5] === 1, canChange: n[6] === 1,
+        clock: n[7] === 1,
       }),
     };
   }
 
   function formatSettingsCookie(fetched, s) {
     var c = cleanSettings(s);
-    return [Math.floor(fetched), c.enabled ? 1 : 0, c.play, c.break, c.snooze, c.canDismiss ? 1 : 0, c.canChange ? 1 : 0].join('.');
+    return [Math.floor(fetched), c.enabled ? 1 : 0, c.play, c.break, c.snooze, c.canDismiss ? 1 : 0, c.canChange ? 1 : 0, c.clock ? 1 : 0].join('.');
   }
 
   var rules = {
@@ -223,7 +247,7 @@
     cleanSettings: cleanSettings, parsePlay: parsePlay, formatPlay: formatPlay, step: step,
     snooze: snooze, keepPlaying: keepPlaying, startBreak: startBreak, canSnooze: canSnooze,
     meter: meter, reportDue: reportDue, reportOf: reportOf, putBack: putBack,
-    minutesPlayed: minutesPlayed, parseSettingsCookie: parseSettingsCookie, formatSettingsCookie: formatSettingsCookie,
+    minutesPlayed: minutesPlayed, untilBreak: untilBreak, countdown: countdown, parseSettingsCookie: parseSettingsCookie, formatSettingsCookie: formatSettingsCookie,
   };
 
   if (typeof module === 'object' && module.exports) {
@@ -350,6 +374,14 @@
     'button.main{background:#f3d36b;border-color:#f3d36b;color:#0d0c22}' +
     'button:hover{filter:brightness(1.12)}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
     'a{display:inline-block;margin-top:14px;color:#a6acc8;font-size:14px}a:hover{color:#f1f2f8}' +
+    // A game whose own buttons are in the top right moves it down (or left) with
+    // --cheetahmoon-clock-top / --cheetahmoon-clock-right on :root.
+    '.next{position:fixed;top:calc(var(--cheetahmoon-clock-top,6px) + env(safe-area-inset-top,0px));' +
+    'right:calc(var(--cheetahmoon-clock-right,6px) + env(safe-area-inset-right,0px));' +
+    'z-index:2147483646;pointer-events:none;user-select:none;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;' +
+    'border-radius:999px;background:rgba(8,9,18,.5);color:#f1f2f8;font:600 12px/1.2 ' + FONT + ';font-variant-numeric:tabular-nums;opacity:.75}' +
+    '.next i{width:8px;height:8px;border-radius:50%;background:#f3d36b}' +
+    '.next[hidden]{display:none}' +
     '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
     '@media (prefers-reduced-motion:no-preference){.card{animation:pop .25s ease-out}' +
     '@keyframes pop{from{transform:scale(.92);opacity:0}}}';
@@ -528,6 +560,34 @@
     return view;
   }
 
+  // --- The countdown in the corner of live games ---------------------------
+  //
+  // A live game says so with <meta name="cheetahmoon-game" content="live">
+  // (or window.CheetahMoon = { live: true } before this loads). The player
+  // turns it on in their settings (`clock`); it's off to start with.
+
+  function isLive() {
+    if (early.live === true) return true;
+    var meta = document.querySelector('meta[name="cheetahmoon-game"]');
+    return Boolean(meta && String(meta.getAttribute('content')).trim().toLowerCase() === 'live');
+  }
+
+  var nextEl = null;
+  function showCountdown() {
+    var cfg = cleanSettings(settings);
+    var left = cfg.clock && !shown && isLive() ? untilBreak(parsePlay(readCookie('cm_play')), cfg, nowSecs()) : null;
+    if (left === null) {
+      if (nextEl) nextEl.hidden = true;
+      return;
+    }
+    if (!nextEl) {
+      nextEl = el('div', { class: 'next', 'aria-hidden': 'true', title: 'Time to your next break' }, [el('i'), el('span')]);
+      ensureRoot().appendChild(nextEl);
+    }
+    nextEl.hidden = false;
+    nextEl.lastChild.textContent = countdown(left);
+  }
+
   // --- Each look ----------------------------------------------------------
 
   var busyFlag = early.busy === true;
@@ -543,6 +603,10 @@
   }
 
   function tick() {
+    try { look(); } finally { showCountdown(); }
+  }
+
+  function look() {
     report();
     var now = nowSecs();
     var cfg = cleanSettings(settings);
@@ -603,7 +667,7 @@
     tick();
     setInterval(function () { loadSettings(); tick(); }, TICK_MS);
     // While a countdown's on show, keep it moving.
-    setInterval(function () { if (shown && shown._update) tick(); }, 1000);
+    setInterval(function () { if (shown && shown._update) tick(); else showCountdown(); }, 1000);
     document.addEventListener('visibilitychange', tick);
     window.addEventListener('focus', tick);
     window.addEventListener('blur', tick);

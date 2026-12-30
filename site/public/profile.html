@@ -188,6 +188,11 @@
                     <p class="msg" id="breaksMsg" role="status" aria-live="polite"></p>
                     <button class="primary" type="submit">Save break reminders</button>
                 </form>
+                <!-- Yours to change even when a grown-up looks after the rest. -->
+                <form id="clockForm" novalidate>
+                    <label class="check"><input id="breaksClock" name="clock" type="checkbox"> Show a small countdown to my next break in the corner of live games</label>
+                    <p class="msg" id="clockMsg" role="status" aria-live="polite"></p>
+                </form>
             </section>
 
             <!-- AI agents signed in to this account (auth.cheetahmoongames.com). Shown
@@ -406,6 +411,7 @@
                 $('breaksManaged').hidden = !b.managed;
                 f.querySelectorAll('input, button').forEach((el) => { el.disabled = locked; });
                 f.querySelector('.primary').hidden = locked;
+                $('breaksClock').checked = b.clock === true;
                 $('breaks').hidden = false;
                 if (location.hash === '#breaks') $('breaks').scrollIntoView();
             }
@@ -442,6 +448,36 @@
                 showBreaks(data);
                 forgetBreakSettings();
                 say(msg, data.enabled ? 'Saved. You\u2019ll be reminded after ' + data.play + ' minutes of play.' : 'Saved. Break reminders are off.', 'done');
+            });
+
+            // The countdown clock saves as soon as it's ticked.
+            $('breaksClock').addEventListener('change', async (e) => {
+                const box = e.target;
+                const msg = $('clockMsg');
+                box.disabled = true;
+                say(msg, '');
+                try {
+                    const r = await fetch('/api/breaks', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ clock: box.checked }),
+                    });
+                    const data = await r.json().catch(() => ({}));
+                    if (!r.ok) {
+                        box.checked = !box.checked;
+                        say(msg, data.error || GENERIC, 'error');
+                        if (r.status === 401) setTimeout(toSignIn, 1800);
+                        return;
+                    }
+                    showBreaks(data);
+                    forgetBreakSettings();
+                    say(msg, data.clock ? 'Saved. Live games will show the countdown.' : 'Saved. No countdown.', 'done');
+                } catch (err) {
+                    box.checked = !box.checked;
+                    say(msg, GENERIC, 'error');
+                } finally {
+                    box.disabled = false;
+                }
             });
 
             $('signOut').addEventListener('click', async () => {

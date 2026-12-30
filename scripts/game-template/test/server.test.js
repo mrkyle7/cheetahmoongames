@@ -145,5 +145,7 @@ test('every page loads the break reminders', () => {
   for (const page of pages) {
     const text = fs.readFileSync(path.join(dir, page), 'utf8');
     assert.match(text, /<script src="https:\/\/cheetahmoongames\.com\/break\.js" defer><\/script>/, `${page} doesn't load break.js`);
+    // Live or turn-based (CLAUDE.md): live games show the countdown to the next break.
+    assert.match(text, /<meta name="cheetahmoon-game" content="(live|turn-based)">/, `${page} doesn't say if it's live`);
   }
 });
