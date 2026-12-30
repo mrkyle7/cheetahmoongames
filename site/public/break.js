@@ -573,6 +573,7 @@
   }
 
   var nextEl = null;
+  var placedTop = 6;
   function showCountdown() {
     var cfg = cleanSettings(settings);
     var left = cfg.clock && !shown && isLive() ? untilBreak(parsePlay(readCookie('cm_play')), cfg, nowSecs()) : null;
@@ -586,6 +587,38 @@
     }
     nextEl.hidden = false;
     nextEl.lastChild.textContent = countdown(left);
+    placeCountdown();
+  }
+
+  // The corner is often where a game keeps its own buttons, or the top bar's
+  // "Sign in", so the clock sits just below whatever's there (and moves back
+  // up when it's gone, as top bars do during play). A game can place it
+  // itself with --cheetahmoon-clock-top on :root instead.
+  function inTheWay(e, vw, vh) {
+    if (!e || e === document.documentElement || e === document.body || e === hostEl) return false;
+    var r = e.getBoundingClientRect();
+    return r.width < vw * 0.6 || r.height < vh * 0.6; // not the page or a full-screen picture behind it
+  }
+
+  function placeCountdown() {
+    var rootStyle = getComputedStyle(document.documentElement);
+    if (rootStyle.getPropertyValue('--cheetahmoon-clock-top').trim()) { nextEl.style.top = ''; placedTop = 6; return; }
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var right = parseFloat(rootStyle.getPropertyValue('--cheetahmoon-clock-right')) || 6;
+    var box = nextEl.getBoundingClientRect();
+    var top = 6, inset = Math.max(0, box.top - placedTop); // the notch, if any
+    for (var tries = 0; tries < 4; tries++) {
+      var lowest = -1;
+      var y = inset + top + box.height / 2;
+      [vw - right - 4, vw - right - box.width / 2, vw - right - box.width + 4].forEach(function (x) {
+        var e = document.elementFromPoint(x, y);
+        if (inTheWay(e, vw, vh)) lowest = Math.max(lowest, e.getBoundingClientRect().bottom);
+      });
+      if (lowest < 0 || lowest - inset > vh / 3) break;
+      top = Math.ceil(lowest - inset) + 4;
+    }
+    placedTop = top;
+    nextEl.style.top = 'calc(' + top + 'px + env(safe-area-inset-top,0px))';
   }
 
   // --- Each look ----------------------------------------------------------
