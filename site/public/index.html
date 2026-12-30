@@ -85,6 +85,7 @@
             position: absolute; top: -17px; left: 16px; padding: 4px 13px; border-radius: 999px;
             background: var(--moon); color: #1a1405; font-weight: 700;
         }
+        .body p.updated { margin: -2px 0 10px; font-size: 14px; font-weight: 700; color: var(--moon); }
         .new-badge {
             position: absolute; top: -17px; right: 16px; padding: 4px 13px; border-radius: 999px;
             background: #7be0b0; color: #06281a; font-weight: 700;
@@ -315,7 +316,7 @@
             </div>
         </details>
 
-        <!-- All three shown by the script below; this one only when there's a new game. -->
+        <!-- All shown by the script below; this one only when there's a new game. -->
         <fieldset class="authors" id="new" hidden>
             <legend>New <span aria-hidden="true">&#x2728;</span></legend>
             <label><input type="checkbox" id="new-only"><span>Added in the last 7 days</span></label>
@@ -333,6 +334,14 @@
         <fieldset class="authors" id="authors" hidden>
             <legend>Made by</legend>
             <span class="authors-count" id="authors-count" role="status"></span>
+        </fieldset>
+
+        <fieldset class="authors" id="sort" hidden>
+            <legend>Sort by</legend>
+            <label><input type="radio" name="sort" value="" checked><span>A to Z</span></label>
+            <label><input type="radio" name="sort" value="recommended"><span>Recommended</span></label>
+            <label><input type="radio" name="sort" value="updated"><span>Recently updated</span></label>
+            <span class="authors-count" id="sort-note" role="status"></span>
         </fieldset>
 
         <section class="games" aria-label="Games">
@@ -1467,6 +1476,8 @@
             // ?quick=1: checked from the cookie, so a sleeping Bartenders can't hold it up.
             fetch('/api/account/me?quick=1').then((r) => r.json()).then((me) => {
                 if (!me.signedIn) return signedOut();
+                // Tells the Recommended order whose games to go by.
+                document.dispatchEvent(new CustomEvent('home-player', { detail: me.name }));
                 bar.textContent = '';
                 const who = document.createElement('span');
                 const name = document.createElement('strong');
@@ -1615,6 +1626,7 @@
                 if (data) {
                     box.hidden = false;
                     render(data, more);
+                    document.dispatchEvent(new CustomEvent('home-mygames', { detail: (data.games || []).map((g) => g.url) }));
                 } else if (!more) {
                     box.hidden = false;
                     countEl.textContent = "Couldn't check";
@@ -1637,7 +1649,13 @@
         // Show only the new games (each card's data-added), one author's games
         // (data-author), the most played (/api/hot, known by each card's
         // subdomain), or any of them together: that author's most played new
-        // games. New games also get a badge. The choices last until the tab is closed, so
+        // games. New games also get a badge. Sorting by "Recently updated" puts
+        // whichever games are showing in order of when each last changed: its
+        // data-updated, which the deploy adds (scripts/stamp-updates.js), or
+        // else its data-added. "Recommended" mixes the hot and the freshly
+        // updated, and leans towards the authors of games this player plays:
+        // the ones opened from this page in this browser, kept here and sent
+        // nowhere, and their games in progress. The choices last until the tab is closed, so
         // they're still there when a player comes back from a game.
         (function () {
             const HOT_GAMES = 6;
@@ -1647,7 +1665,9 @@
             const hotBox = document.getElementById('hot');
             const hotNote = document.getElementById('hot-note');
             const grid = document.querySelector('.games');
-            const cards = [...document.querySelectorAll('.game')];
+            // A to Z, whatever order they're in above. "The" doesn't count, as so many start with it.
+            const titleOf = (card) => card.querySelector('h2').textContent.replace(/^The /, '');
+            const cards = [...document.querySelectorAll('.game')].sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'en'));
             const authors = [...new Set(cards.map((c) => c.dataset.author).filter(Boolean))].sort();
             const nameOf = (card) => new URL(card.href).hostname.split('.')[0];
             // Whole days (UTC), so a game added on the 1st is new to the end of the 8th.
@@ -1656,6 +1676,12 @@
             const newCards = cards.filter(isNew);
             const newBox = document.getElementById('new');
             const newOnly = document.getElementById('new-only');
+            const sortBox = document.getElementById('sort');
+            // A game is as fresh as its last update, or its arrival if that's later or all we know.
+            const updatedOn = (card) => Math.max(Date.parse(card.dataset.updated) || 0, addedOn(card) || 0);
+            const sortNote = document.getElementById('sort-note');
+            let player = ''; // signed out, or not known yet
+            let inProgress = []; // games, from "Your games"
             let hot = null; // what /api/hot said
             let asking = false;
 
@@ -1669,7 +1695,44 @@
             }
             let author = recall('games-author', authors);
             let period = recall('games-hot', ['week', 'month']);
+            let sort = recall('games-sort', ['recommended', 'updated']);
             newOnly.checked = newCards.length > 0 && recall('games-new', ['yes']) === 'yes';
+
+            // { game: times opened }, for each player who uses this browser.
+            function opened() {
+                let kept = null;
+                try { kept = JSON.parse(localStorage.getItem('games-opened:' + player)); } catch (e) { /* not kept */ }
+                return new Map(Object.entries(kept || {}).filter(([, n]) => n > 0));
+            }
+            function noteOpened(e) {
+                const link = e.target.closest('a[href]');
+                const card = link && cards.find((c) => new URL(c.href).host === new URL(link.href).host);
+                if (!card || e.button > 1) return;
+                const times = opened();
+                times.set(nameOf(card), (times.get(nameOf(card)) || 0) + 1);
+                try { localStorage.setItem('games-opened:' + player, JSON.stringify(Object.fromEntries(times))); } catch (err) { /* not kept */ }
+            }
+
+            // Each part is 0 to 1: how hot this week (halved by 4th place), how
+            // fresh (halved every week), and how much they play that author's
+            // games, which counts for half as much.
+            function recommended(list) {
+                const times = opened();
+                const plays = {};
+                for (const card of cards) {
+                    // One favourite doesn't drown out the rest.
+                    const n = Math.min(times.get(nameOf(card)) || 0, 5) + (inProgress.includes(nameOf(card)) ? 1 : 0);
+                    plays[card.dataset.author] = (plays[card.dataset.author] || 0) + n;
+                }
+                const most = Math.max(1, ...Object.values(plays));
+                const score = new Map(list.map((card) => {
+                    const place = hot ? hot.week.indexOf(nameOf(card)) : -1;
+                    const heat = place < 0 ? 0 : 1 / (1 + place / 3);
+                    const weeks = Math.max(0, Date.now() - updatedOn(card)) / (7 * 86400000);
+                    return [card, heat + 0.5 ** weeks + 0.5 * plays[card.dataset.author] / most];
+                }));
+                return [...list].sort((a, b) => score.get(b) - score.get(a));
+            }
 
             function show() {
                 const theirs = cards.filter((c) => (!author || c.dataset.author === author) &&
@@ -1681,24 +1744,36 @@
                     const place = (card) => ranking.indexOf(nameOf(card));
                     shown = theirs.filter((c) => place(c) >= 0).sort((a, b) => place(a) - place(b)).slice(0, HOT_GAMES);
                 }
-                for (const old of grid.querySelectorAll('.hot-rank')) old.remove();
+                const ranks = ranking ? [...shown] : [];
+                if (sort === 'updated') shown = [...shown].sort((a, b) => updatedOn(b) - updatedOn(a));
+                if (sort === 'recommended') shown = recommended(shown);
+                for (const old of grid.querySelectorAll('.hot-rank, .updated')) old.remove();
                 for (const card of cards) card.hidden = !shown.includes(card);
                 // Moved, not just drawn in order, so the keyboard and screen
                 // readers follow the same order.
-                const order = ranking || newOnly.checked ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
+                const order = ranking || newOnly.checked || sort ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
                 if (order.some((card, i) => grid.children[i] !== card)) grid.prepend(...order);
-                if (ranking) {
-                    shown.forEach((card, i) => {
-                        const rank = document.createElement('span');
-                        rank.className = 'hot-rank';
-                        rank.textContent = '\u{1F525} ' + (i + 1);
-                        card.querySelector('.body').append(rank);
-                    });
+                ranks.forEach((card, i) => {
+                    const rank = document.createElement('span');
+                    rank.className = 'hot-rank';
+                    rank.textContent = '\u{1F525} ' + (i + 1);
+                    card.querySelector('.body').append(rank);
+                });
+                if (sort === 'updated') {
+                    for (const card of shown) {
+                        const when = document.createElement('p');
+                        when.className = 'updated';
+                        when.textContent = (Date.parse(card.dataset.updated) >= addedOn(card) ? 'Updated ' : 'Added ') +
+                            new Date(updatedOn(card)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+                        card.querySelector('h2').after(when);
+                    }
                 }
                 count.textContent = shown.length + (shown.length === 1 ? ' game' : ' games');
                 if (!period) hotNote.textContent = '';
-                else if (ranking) hotNote.textContent = shown.length ? 'Most played first' : 'Nothing played yet';
-                else hotNote.textContent = asking ? 'Checking\u2026 this can take a minute' : "Couldn't check. Pick it again to retry.";
+                else if (ranking) hotNote.textContent = shown.length ? (sort ? 'Most played' : 'Most played first') : 'Nothing played yet';
+                if (sort !== 'recommended' || hot) sortNote.textContent = '';
+                else sortNote.textContent = asking ? 'Checking what\u2019s hot\u2026' : 'Couldn\u2019t check what\u2019s hot. Pick it again to retry.';
+                if (period && !ranking) hotNote.textContent = asking ? 'Checking\u2026 this can take a minute' : "Couldn't check. Pick it again to retry.";
             }
 
             // Asked only when it's wanted, as it may have to wake Bartenders.
@@ -1727,6 +1802,7 @@
                 count.before(label);
             }
             for (const input of hotBox.querySelectorAll('input')) input.checked = input.value === period;
+            for (const input of sortBox.querySelectorAll('input')) input.checked = input.value === sort;
             for (const card of newCards) {
                 const badge = document.createElement('span');
                 badge.className = 'new-badge';
@@ -1738,12 +1814,31 @@
             show();
             box.hidden = false;
             hotBox.hidden = false;
+            sortBox.hidden = false;
             newBox.hidden = newCards.length === 0;
-            if (period) ask();
+            if (period || sort === 'recommended') ask();
             box.addEventListener('change', (e) => {
                 author = e.target.value;
                 keep('games-author', author);
                 show();
+            });
+            for (const type of ['click', 'auxclick']) document.addEventListener(type, noteOpened);
+            document.addEventListener('home-player', (e) => {
+                player = e.detail;
+                if (sort === 'recommended') show();
+            });
+            document.addEventListener('home-mygames', (e) => {
+                const before = String(inProgress);
+                inProgress = [...new Set(e.detail.map((url) => new URL(url, location.href).hostname.split('.')[0]))].sort();
+                if (sort === 'recommended' && String(inProgress) !== before) show();
+            });
+            // A click, like Hot's.
+            sortBox.addEventListener('click', (e) => {
+                if (e.target.name !== 'sort') return;
+                sort = e.target.value;
+                keep('games-sort', sort);
+                show();
+                if (sort === 'recommended') ask();
             });
             newOnly.addEventListener('change', () => {
                 keep('games-new', newOnly.checked ? 'yes' : '');
