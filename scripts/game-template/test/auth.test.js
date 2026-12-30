@@ -239,6 +239,45 @@ test("a guest report asks Cloud Run's metadata server for this service's identit
   assert.strictEqual(calls[1].headers.Authorization, 'Bearer id.token.value');
 });
 
+// --- Telling the owner -------------------------------------------------------------
+
+test("a game tells the owner something, with this service's identity token", async () => {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith('http://metadata.google.internal/')) return new Response('id.token.value');
+    return new Response('{"ok":true}', { status: 202 });
+  };
+  try {
+    const a = createAuth({ accountsUrl: 'https://cheetahmoongames.com', place: 'snap' });
+    assert.strictEqual(await a.tellOwner('Reported: crow', 'Said wrong', '/admin/reports'), true);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.strictEqual(calls[1].url, 'https://cheetahmoongames.com/api/account/tell-owner');
+  assert.strictEqual(calls[1].init.headers.Authorization, 'Bearer id.token.value');
+  assert.deepStrictEqual(JSON.parse(calls[1].init.body), { title: 'Reported: crow', body: 'Said wrong', path: '/admin/reports' });
+});
+
+test('telling the owner is tried twice, never throws, and does nothing locally', async () => {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    let tries = 0;
+    const flaky = auth({ place: 'snap', retryOwnerMs: 0, sendToOwner: async () => { if (++tries === 1) throw new Error('asleep'); } });
+    assert.strictEqual(await flaky.tellOwner('Hello'), true);
+    assert.strictEqual(tries, 2);
+    const down = auth({ place: 'snap', retryOwnerMs: 0, sendToOwner: async () => { tries += 1; throw new Error('down'); } });
+    assert.strictEqual(await down.tellOwner('Hello'), false);
+    assert.strictEqual(tries, 4);
+    assert.strictEqual(await auth({ place: null, sendToOwner: async () => { tries += 1; } }).tellOwner('Hello'), false);
+    assert.strictEqual(tries, 4);
+  } finally {
+    console.error = original;
+  }
+});
+
 test("a parent's children come from the accounts service, with their own cookie, once a minute", async () => {
   let clock = 1_000_000;
   const asked = [];

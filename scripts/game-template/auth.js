@@ -32,10 +32,16 @@
 // account (from Cloud Run's metadata server; no secrets) to
 // POST <ACCOUNTS_URL>/api/account/guest-seen.
 //
+// A game with something to tell the site's owner (a player reporting a mistake,
+// say) calls auth.tellOwner(title, body, path), vouched for the same way
+// (POST <ACCOUNTS_URL>/api/account/tell-owner): the owner gets a notification,
+// on the devices that get their login alerts, which opens `path` on this game.
+//
 //   const auth = createAuth();
 //   const player = await auth.player(req);   // { id, name } or null
 //   auth.loginUrl('https://snap.cheetahmoongames.com/')   // send them to sign in
 //   auth.guestSeen('Bob')                    // a guest started playing
+//   auth.tellOwner('Reported: crow', 'Said wrong', '/admin/reports')
 //   await auth.children(req)                 // a parent's children: [{ id, name }]
 //   await auth.isAdmin(req)                  // whether they're one of the site's admins
 //
@@ -88,6 +94,8 @@ function createAuth({
   place = process.env.K_SERVICE || null, // this game, for reporting players seen
   reportSeen, // (token, place) => Promise; tests pass their own
   reportGuest, // (name) => Promise; tests pass their own
+  sendToOwner, // ({ title, body, path }) => Promise; tests pass their own
+  retryOwnerMs = 5_000, // the wait before trying the owner again
   fetchChildren, // (token) => Promise<[{ id, name }]>; tests pass their own
   fetchAdmin, // (token) => Promise<boolean>; tests pass their own
   metadataUrl = METADATA_IDENTITY, // tests point it at a stand-in
@@ -244,6 +252,37 @@ function createAuth({
       .catch((err) => console.error(`auth: couldn't report a guest as seen: ${err.message}`));
   }
 
+  // (Longer than the others: Bartenders may have to wake up, and it sends the
+  // notification before it answers.)
+  const defaultSendToOwner = async (message) => {
+    const r = await fetch(`${base}/api/account/tell-owner`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await identityToken()}` },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (r.status === 401) gameToken = null; // try a fresh token next time
+    if (!r.ok) throw new Error(`accounts service answered ${r.status}`);
+  };
+  const toOwner = sendToOwner || defaultSendToOwner;
+
+  // Tells the site's owner something, in a notification that opens `path` on
+  // this game. Tried twice, as Bartenders may be asleep. Gives whether it was
+  // passed on; never throws, so a game needn't wait for it.
+  async function tellOwner(title, body = '', path = '/') {
+    if (!place) return false;
+    for (let tries = 2; ; ) {
+      try {
+        await toOwner({ title: String(title), body: String(body), path });
+        return true;
+      } catch (err) {
+        console.error(`auth: couldn't tell the owner: ${err.message}`);
+        if (--tries === 0) return false;
+        await new Promise((r) => setTimeout(r, retryOwnerMs));
+      }
+    }
+  }
+
   // The signed-in player making this request (an http request or a WebSocket
   // upgrade), or null.
   function player(req) {
@@ -316,7 +355,7 @@ function createAuth({
     return `${base}/login${returnTo ? `?next=${encodeURIComponent(returnTo)}` : ''}`;
   }
 
-  return { player, verify, loginUrl, guestSeen, children, isAdmin, accountsUrl: base };
+  return { player, verify, loginUrl, guestSeen, tellOwner, children, isAdmin, accountsUrl: base };
 }
 
 module.exports = { createAuth, cookieValue, COOKIE_NAME };
