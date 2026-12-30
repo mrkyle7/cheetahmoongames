@@ -40,6 +40,8 @@ const crypto = require('crypto');
 //                                 (sent by games' auth.js, with the player's cookie)
 //   POST /api/account/guest-seen  { name }: a game saw a guest (no account); the
 //                                 game's server sends a Google identity token
+//   POST /api/account/tell-owner  { title, body, path }: a game's server has
+//                                 something to tell the owner (the same token)
 //
 // Bartenders answers login (and verifying an email) with the `userjwt` cookie for the
 // whole of cheetahmoongames.com (its COOKIE_DOMAIN), which is passed back to
@@ -144,6 +146,9 @@ function readJson(req) {
     req.on('error', () => resolve(null));
   });
 }
+
+// The identity token a game's server vouches for itself with.
+const GAME_TOKEN = /^Bearer [A-Za-z0-9._-]{20,4096}$/;
 
 function createAccounts({
   bartendersUrl, cookieDomain, googleClientId = '', fetchImpl = globalThis.fetch,
@@ -468,11 +473,30 @@ function createAccounts({
   // which says which game it is), so it's passed on as it is.
   async function guestSeen(req, send) {
     const auth = req.headers.authorization || '';
-    if (!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) return send(401, { error: 'Not a game' });
+    if (!GAME_TOKEN.test(auth)) return send(401, { error: 'Not a game' });
     const body = await readJson(req);
     const name = body && typeof body.name === 'string' ? body.name.slice(0, 100) : '';
     const r = await upstream('/v1/activity/guest-seen', {
       method: 'POST', body: { name }, headers: { Authorization: auth },
+    });
+    if (r.status === 202 || r.status === 200) return send(202, { ok: true });
+    if (r.status === 401) return send(401, { error: 'Not a game' });
+    return send(502, { error: UNAVAILABLE });
+  }
+
+  // A game's server has something to tell the owner (a player reporting a word
+  // that's said badly, say): Bartenders sends them a notification that opens
+  // `path` on the game's own site. Vouched for as a guest report is. Bartenders
+  // sends it before answering, and may have to wake up first, so it waits longer.
+  async function tellOwner(req, send) {
+    const auth = req.headers.authorization || '';
+    if (!GAME_TOKEN.test(auth)) return send(401, { error: 'Not a game' });
+    const body = (await readJson(req)) || {};
+    const text = (v, most) => (typeof v === 'string' ? v.slice(0, most) : '');
+    const title = text(body.title, 100);
+    if (!title.trim()) return send(400, { error: 'Nothing to tell' });
+    const r = await upstream('/v1/activity/tell-owner', {
+      method: 'POST', body: { title, body: text(body.body, 300), path: text(body.path, 100) || '/' }, headers: { Authorization: auth }, timeoutMs: 50_000,
     });
     if (r.status === 202 || r.status === 200) return send(202, { ok: true });
     if (r.status === 401) return send(401, { error: 'Not a game' });
@@ -637,6 +661,7 @@ function createAccounts({
     else if (p === '/api/account/switch-back' && req.method === 'POST') work = switchAccount(req, send, true);
     else if (p === '/api/account/seen' && req.method === 'POST') work = seen(req, send);
     else if (p === '/api/account/guest-seen' && req.method === 'POST') work = guestSeen(req, send);
+    else if (p === '/api/account/tell-owner' && req.method === 'POST') work = tellOwner(req, send);
     else if (p.startsWith('/api/account/keys/') && req.method === 'GET') work = key(p.slice('/api/account/keys/'.length), send);
     else {
       send(404, { error: 'Not found' });

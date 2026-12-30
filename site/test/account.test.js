@@ -733,6 +733,24 @@ test('a guest report needs a token, and one Bartenders refuses is a 401', async 
   });
 });
 
+test("what a game tells the owner is passed on with the game's identity token", async () => {
+  const bartenders = fakeBartenders({ 'POST /v1/activity/tell-owner': { status: 202, body: { ok: true } } });
+  const headers = { Authorization: 'Bearer eyJhbGciOiJSUzI1NiJ9.eyJlbWFpbCI6IngifQ.c2lnbmF0dXJl' };
+  await withServer(ENV, bartenders, async (req) => {
+    const res = await req('POST', '/api/account/tell-owner', {
+      headers: { ...headers, Cookie: 'userjwt=tok' }, body: { title: 'Badly said: crow', body: 'x'.repeat(999), path: '/admin/reports', url: 'https://evil.example' },
+    });
+    assert.strictEqual(res.status, 202);
+    assert.deepStrictEqual(bartenders.calls[0].body, { title: 'Badly said: crow', body: 'x'.repeat(300), path: '/admin/reports' });
+    assert.strictEqual(bartenders.calls[0].headers.Authorization, headers.Authorization);
+    assert.strictEqual(bartenders.calls[0].headers.Cookie, undefined);
+    // Nothing to say, or nobody vouching for it: Bartenders isn't asked.
+    assert.strictEqual((await req('POST', '/api/account/tell-owner', { headers, body: { title: ' ' } })).status, 400);
+    assert.strictEqual((await req('POST', '/api/account/tell-owner', { body: { title: 'Hello' } })).status, 401);
+    assert.strictEqual(bartenders.calls.length, 1);
+  });
+});
+
 test('a parent switches to their child account and back, and the cookie comes through', async () => {
   const childCookie = 'userjwt=kid; Domain=cheetahmoongames.com; HttpOnly; Path=/; SameSite=strict';
   const bartenders = fakeBartenders({
