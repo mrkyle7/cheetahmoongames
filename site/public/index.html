@@ -85,6 +85,7 @@
             position: absolute; top: -17px; left: 16px; padding: 4px 13px; border-radius: 999px;
             background: var(--moon); color: #1a1405; font-weight: 700;
         }
+        .body p.updated { margin: -2px 0 10px; font-size: 14px; font-weight: 700; color: var(--moon); }
         .new-badge {
             position: absolute; top: -17px; right: 16px; padding: 4px 13px; border-radius: 999px;
             background: #7be0b0; color: #06281a; font-weight: 700;
@@ -315,7 +316,7 @@
             </div>
         </details>
 
-        <!-- All three shown by the script below; this one only when there's a new game. -->
+        <!-- All shown by the script below; this one only when there's a new game. -->
         <fieldset class="authors" id="new" hidden>
             <legend>New <span aria-hidden="true">&#x2728;</span></legend>
             <label><input type="checkbox" id="new-only"><span>Added in the last 7 days</span></label>
@@ -333,6 +334,12 @@
         <fieldset class="authors" id="authors" hidden>
             <legend>Made by</legend>
             <span class="authors-count" id="authors-count" role="status"></span>
+        </fieldset>
+
+        <fieldset class="authors" id="sort" hidden>
+            <legend>Sort by</legend>
+            <label><input type="radio" name="sort" value="" checked><span>Our order</span></label>
+            <label><input type="radio" name="sort" value="updated"><span>Recently updated</span></label>
         </fieldset>
 
         <section class="games" aria-label="Games">
@@ -1637,7 +1644,10 @@
         // Show only the new games (each card's data-added), one author's games
         // (data-author), the most played (/api/hot, known by each card's
         // subdomain), or any of them together: that author's most played new
-        // games. New games also get a badge. The choices last until the tab is closed, so
+        // games. New games also get a badge. Sorting by "Recently updated" puts
+        // whichever games are showing in order of when each last changed: its
+        // data-updated, which the deploy adds (scripts/stamp-updates.js), or
+        // else its data-added. The choices last until the tab is closed, so
         // they're still there when a player comes back from a game.
         (function () {
             const HOT_GAMES = 6;
@@ -1656,6 +1666,9 @@
             const newCards = cards.filter(isNew);
             const newBox = document.getElementById('new');
             const newOnly = document.getElementById('new-only');
+            const sortBox = document.getElementById('sort');
+            // A game is as fresh as its last update, or its arrival if that's later or all we know.
+            const updatedOn = (card) => Math.max(Date.parse(card.dataset.updated) || 0, addedOn(card) || 0);
             let hot = null; // what /api/hot said
             let asking = false;
 
@@ -1669,6 +1682,7 @@
             }
             let author = recall('games-author', authors);
             let period = recall('games-hot', ['week', 'month']);
+            let sort = recall('games-sort', ['updated']);
             newOnly.checked = newCards.length > 0 && recall('games-new', ['yes']) === 'yes';
 
             function show() {
@@ -1681,23 +1695,32 @@
                     const place = (card) => ranking.indexOf(nameOf(card));
                     shown = theirs.filter((c) => place(c) >= 0).sort((a, b) => place(a) - place(b)).slice(0, HOT_GAMES);
                 }
-                for (const old of grid.querySelectorAll('.hot-rank')) old.remove();
+                const ranks = ranking ? [...shown] : [];
+                if (sort) shown = [...shown].sort((a, b) => updatedOn(b) - updatedOn(a));
+                for (const old of grid.querySelectorAll('.hot-rank, .updated')) old.remove();
                 for (const card of cards) card.hidden = !shown.includes(card);
                 // Moved, not just drawn in order, so the keyboard and screen
                 // readers follow the same order.
-                const order = ranking || newOnly.checked ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
+                const order = ranking || newOnly.checked || sort ? [...shown, ...cards.filter((c) => !shown.includes(c))] : cards;
                 if (order.some((card, i) => grid.children[i] !== card)) grid.prepend(...order);
-                if (ranking) {
-                    shown.forEach((card, i) => {
-                        const rank = document.createElement('span');
-                        rank.className = 'hot-rank';
-                        rank.textContent = '\u{1F525} ' + (i + 1);
-                        card.querySelector('.body').append(rank);
-                    });
+                ranks.forEach((card, i) => {
+                    const rank = document.createElement('span');
+                    rank.className = 'hot-rank';
+                    rank.textContent = '\u{1F525} ' + (i + 1);
+                    card.querySelector('.body').append(rank);
+                });
+                if (sort) {
+                    for (const card of shown) {
+                        const when = document.createElement('p');
+                        when.className = 'updated';
+                        when.textContent = (Date.parse(card.dataset.updated) >= addedOn(card) ? 'Updated ' : 'Added ') +
+                            new Date(updatedOn(card)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+                        card.querySelector('h2').after(when);
+                    }
                 }
                 count.textContent = shown.length + (shown.length === 1 ? ' game' : ' games');
                 if (!period) hotNote.textContent = '';
-                else if (ranking) hotNote.textContent = shown.length ? 'Most played first' : 'Nothing played yet';
+                else if (ranking) hotNote.textContent = shown.length ? (sort ? 'Most played' : 'Most played first') : 'Nothing played yet';
                 else hotNote.textContent = asking ? 'Checking\u2026 this can take a minute' : "Couldn't check. Pick it again to retry.";
             }
 
@@ -1727,6 +1750,7 @@
                 count.before(label);
             }
             for (const input of hotBox.querySelectorAll('input')) input.checked = input.value === period;
+            for (const input of sortBox.querySelectorAll('input')) input.checked = input.value === sort;
             for (const card of newCards) {
                 const badge = document.createElement('span');
                 badge.className = 'new-badge';
@@ -1738,11 +1762,17 @@
             show();
             box.hidden = false;
             hotBox.hidden = false;
+            sortBox.hidden = false;
             newBox.hidden = newCards.length === 0;
             if (period) ask();
             box.addEventListener('change', (e) => {
                 author = e.target.value;
                 keep('games-author', author);
+                show();
+            });
+            sortBox.addEventListener('change', (e) => {
+                sort = e.target.value;
+                keep('games-sort', sort);
                 show();
             });
             newOnly.addEventListener('change', () => {

@@ -2,11 +2,15 @@ name: Deploy
 
 # Pull requests: test the home page, check the terraform and post its plan.
 # Merges to the default branch: apply the terraform, then ship the home page.
+# Once a day: ship the home page again, without touching the terraform, so its
+# "Recently updated" sort has fresh dates (scripts/stamp-updates.js).
 
 on:
   push:
     branches: [ main, master ]
   pull_request:
+  schedule:
+    - cron: '23 4 * * *'
   workflow_dispatch:
     inputs:
       allow_destroy:
@@ -182,10 +186,28 @@ jobs:
             echo '</details>'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # What the "Recently updated" sort would say, read with the read-only account.
+  updates-check:
+    name: Check update dates
+    needs: site-test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - run: node scripts/stamp-updates.js --dry-run
+
   apply:
     name: Terraform apply
     needs: [ site-test, auth-test, terraform-check ]
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     # Applies take a few minutes. Without this, one stuck retrying an API call
     # runs until GitHub's 6-hour default. If it times out, the next run may need
@@ -252,8 +274,14 @@ jobs:
 
   deploy-site:
     name: Deploy home page
-    needs: apply
+    needs: [ site-test, apply ]
+    # After an apply, or on the daily run, which skips it.
+    if: ${{ !cancelled() && needs.site-test.result == 'success' && (needs.apply.result == 'success' || (github.event_name == 'schedule' && needs.apply.result == 'skipped')) }}
     runs-on: ubuntu-latest
+    # The daily run never overlaps a merge's.
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
 
@@ -268,6 +296,7 @@ jobs:
         run: |
           gcloud auth configure-docker $REGION-docker.pkg.dev --quiet
           IMAGE_URI=$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:${{ github.sha }}
+          node scripts/stamp-updates.js || echo "::warning::Shipping without update dates"
           docker build -t $IMAGE_URI site
           docker push $IMAGE_URI
 

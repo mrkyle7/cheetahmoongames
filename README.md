@@ -78,6 +78,7 @@ terraform/
   email.tf             DNS records that let Brevo send email as @cheetahmoongames.com
 scripts/
   new-game.sh          creates a new game's repo from game-template/
+  stamp-updates.js     puts each game's last update on its home page card, for the "Recently updated" sort
   render-icons.js      renders a game's icon.svg into its PNG app icons
   game-template/       the skeleton: Node server, sign-in, icons, install support, Dockerfile, deploy workflow, CLAUDE.md
 .github/workflows/deploy.yml
@@ -110,6 +111,8 @@ BARTENDERS_URL=https://bartenders.cheetahmoongames.com npm start   # http://loca
 **Usage.** `/admin/usage` shows admins who's playing what, when and for how long, across every game. `break.js`, which every game's pages load, reports a signed-in player's play to `/api/usage`; `site/usage.js` works out the game from the page's address and passes it to Bartenders, which keeps it (its `app/usage.py`). An admin's sign-in isn't enough to see it: Bartenders emails them a link that unlocks the page in that browser for 12 hours, or 90 days if they tick "Trust this device". "Forget all my devices" on the Bartenders admin page ends every unlock.
 
 **Hot 🔥.** The home page can show the games played most this week (the last 7 days) or this month (the last 30), ranked by signed-in players' playing time and how many times they sat down to play (each game's share of both, added up), so a game of quick turns can rank with one played for an hour. `/api/hot` (`site/hot.js`) gives their order, from Bartenders' `/v1/usage/popular`, and keeps it for ten minutes. It's public, so it never says who played or for how long. The page asks only when someone picks the filter, so a visit doesn't wake Bartenders.
+
+**Recently updated.** The home page can sort its games by when each last changed. The dates are when each game's own workflow last pushed an image to its registry: `scripts/stamp-updates.js` reads them with `gcloud` and writes them onto the cards (`data-updated`) just before the home page's image is built, on every merge and once a day (04:23 UTC), so they can be a day behind. Nothing wakes a game, and the public service gets no new access. When 6 or more games deploy within half an hour of each other, that's a change rolled out to all of them, and it doesn't count. A game with no date of its own uses its `data-added`. Pull requests print the dates in the "Check update dates" job.
 
 **Login alerts.** The account named by `login_alerts_to` (`terraform/variables.tf`, `kyle`) gets a push notification, on the devices where it turned on Bartenders notifications, when a player turns up after 6+ hours away: signing in, or opening the home page or any game with a saved sign-in. Nothing more until they've been away 6 hours again. Games report the players they see through their `auth.js` to `/api/account/seen`, which passes it to Bartenders; the home page's own visits are counted when it asks Bartenders who's signed in. Guests (people playing The Boxer or Catch the Flag under a typed name) count too, per game and name: the game's server reports them with `auth.guestSeen(name)`, which vouches for them with a Google identity token for the game's Cloud Run service account, passed on by `/api/account/guest-seen`. Bartenders' `app/activity.py` decides who's back.
 
