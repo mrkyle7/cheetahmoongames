@@ -20,7 +20,7 @@
 //   POST /api/family/child     { name }: make a child account (no email or
 //                              password; the parent switches to it, through
 //                              /api/account/switch, to let them play)
-//   POST /api/family/breaks    { id, enabled, play, break, snooze, canDismiss }:
+//   POST /api/family/breaks    { id, enabled, play, break, snooze, canDismiss, clock }:
 //                              a parent sets a child's break reminders (break.js);
 //                              GET /api/family shows each child's as `breaks`
 //   GET  /api/family/children  your children, for games ({ children: [{ id, name }] }):

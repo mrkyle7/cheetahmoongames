@@ -263,7 +263,7 @@
             // which their parents look after.
             let breakForms = 0;
             function breaksBox(child) {
-                const b = child.breaks || { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true };
+                const b = child.breaks || { enabled: true, play: 30, break: 5, snooze: 5, canDismiss: true, clock: false };
                 const n = ++breakForms;
                 const box = el('details', undefined, 'breaks');
                 const summary = el('summary', 'Break reminders: ' + (b.enabled ? 'after ' + b.play + ' minutes' : 'off'));
@@ -302,6 +302,7 @@
                     check('enabled', 'Remind ' + child.name + ' to take breaks', b.enabled),
                     grid,
                     check('canDismiss', child.name + ' can skip a break (without this they get one snooze, then the games wait until the break is over)', b.canDismiss),
+                    check('clock', 'Show a small countdown to the next break in the corner of live games (' + child.name + ' can change this too)', b.clock === true),
                     msg, save,
                 );
                 form.addEventListener('submit', async (e) => {
@@ -324,6 +325,7 @@
                             break: Number(form.break.value),
                             snooze: Number(form.snooze.value),
                             canDismiss: form.canDismiss.checked,
+                            clock: form.clock.checked,
                         });
                         if (!v) return;
                         summary.textContent = 'Break reminders: ' + (form.enabled.checked ? 'after ' + form.play.value + ' minutes' : 'off');
