@@ -80,6 +80,36 @@
         .authors input:checked + span { background: var(--moon); border-color: var(--moon); color: #1a1405; }
         .authors input:focus-visible + span { outline: 3px solid var(--moon); outline-offset: 3px; }
         .authors-count { color: var(--muted); font-size: 15px; }
+        /* On a phone the choices fold away behind one line that says what's picked. */
+        .refine-toggle, .refine-toggle[hidden] { display: none; }
+        @media (max-width: 640px) {
+            .refine { margin: 0 0 18px; }
+            .refine-toggle {
+                display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px;
+                padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px;
+                background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer;
+            }
+            .refine-toggle::before {
+                content: ""; width: 8px; height: 8px; flex: none;
+                border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+                transform: rotate(-45deg); transition: transform 0.15s ease;
+            }
+            .refine-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+            .refine-toggle:focus-visible { outline: 3px solid var(--moon); outline-offset: 2px; }
+            .refine-toggle > b { flex: none; }
+            .refine-now {
+                flex: 1; min-width: 0; text-align: right; color: var(--muted); font-size: 14px; line-height: 1.3;
+            }
+            .refine-now b { color: var(--moon); }
+            .refine-toggle[aria-expanded="true"] .refine-now b { display: none; } /* seen below */
+            .refine-toggle[aria-expanded="false"] + .refine-choices { display: none; }
+            .refine-choices { padding-top: 14px; }
+            .authors { gap: 6px; margin-bottom: 14px; font-size: 14px; }
+            .authors label span { padding: 5px 11px; }
+            .authors-count { font-size: 14px; }
+            /* Already on the line above; still read out when it changes. */
+            #authors-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        }
         .game .body { position: relative; }
         .hot-rank {
             position: absolute; top: -17px; left: 16px; padding: 4px 13px; border-radius: 999px;
@@ -316,6 +346,13 @@
             </div>
         </details>
 
+        <div class="refine">
+        <!-- Only seen on a phone, where it opens and closes the choices. -->
+        <button type="button" class="refine-toggle" id="refine-toggle" aria-expanded="false" aria-controls="refine-choices" hidden>
+            <b>Filter and sort</b>
+            <span class="refine-now" id="refine-now"></span>
+        </button>
+        <div class="refine-choices" id="refine-choices">
         <!-- All shown by the script below; this one only when there's a new game. -->
         <fieldset class="authors" id="new" hidden>
             <legend>New <span aria-hidden="true">&#x2728;</span></legend>
@@ -343,6 +380,8 @@
             <label><input type="radio" name="sort" value="updated"><span>Recently updated</span></label>
             <span class="authors-count" id="sort-note" role="status"></span>
         </fieldset>
+        </div>
+        </div>
 
         <section class="games" aria-label="Games">
             <a class="game bartenders" href="https://bartenders.cheetahmoongames.com/"
@@ -1680,6 +1719,8 @@
             // A game is as fresh as its last update, or its arrival if that's later or all we know.
             const updatedOn = (card) => Math.max(Date.parse(card.dataset.updated) || 0, addedOn(card) || 0);
             const sortNote = document.getElementById('sort-note');
+            const toggle = document.getElementById('refine-toggle');
+            const now = document.getElementById('refine-now');
             let player = ''; // signed out, or not known yet
             let inProgress = []; // games, from "Your games"
             let hot = null; // what /api/hot said
@@ -1774,6 +1815,16 @@
                 if (sort !== 'recommended' || hot) sortNote.textContent = '';
                 else sortNote.textContent = asking ? 'Checking what\u2019s hot\u2026' : 'Couldn\u2019t check what\u2019s hot. Pick it again to retry.';
                 if (period && !ranking) hotNote.textContent = asking ? 'Checking\u2026 this can take a minute' : "Couldn't check. Pick it again to retry.";
+                // What's picked, for when the choices are folded away on a phone.
+                const picked = [
+                    newOnly.checked && 'New',
+                    period && (period === 'week' ? 'Hot this week' : 'Hot this month') + (ranking ? '' : asking ? ' (checking\u2026)' : ' (couldn\u2019t check)'),
+                    author && 'By ' + author,
+                    sort && (sort === 'updated' ? 'Recently updated' : 'Recommended'),
+                ].filter(Boolean);
+                const picks = document.createElement('b');
+                picks.textContent = picked.map((pick) => pick + ' \u00b7 ').join('');
+                now.replaceChildren(picks, count.textContent);
             }
 
             // Asked only when it's wanted, as it may have to wake Bartenders.
@@ -1815,6 +1866,10 @@
             box.hidden = false;
             hotBox.hidden = false;
             sortBox.hidden = false;
+            toggle.hidden = false;
+            toggle.addEventListener('click', () => {
+                toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+            });
             newBox.hidden = newCards.length === 0;
             if (period || sort === 'recommended') ask();
             box.addEventListener('change', (e) => {
