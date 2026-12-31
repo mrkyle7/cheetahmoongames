@@ -164,7 +164,18 @@ locals {
 
       # Players' records: the spells they've learned (spell-battle.tf). Login
       # keys from Bartenders' database.
-      env = merge({ PLAYERS_BUCKET = "${var.project_name}-spell-battle" }, local.keys_from_supabase)
+      #
+      # ANTHROPIC_*: the Quill Room asks Claude to mark children's typed
+      # answers (src/marker.js there), signing in with this service's own
+      # Google identity (Workload Identity Federation). They're ids, not
+      # secrets: only spell-battle-run's identity can use them.
+      env = merge({
+        PLAYERS_BUCKET               = "${var.project_name}-spell-battle"
+        ANTHROPIC_FEDERATION_RULE_ID = "fdrl_012gjGcs19YeDLvhjaab6Wrg"
+        ANTHROPIC_ORGANIZATION_ID    = "fa3bb6be-8afc-4946-999c-c859b431e5ae"
+        ANTHROPIC_SERVICE_ACCOUNT_ID = "svac_018WDJksYYT4fhxdM6eHvydN"
+        ANTHROPIC_WORKSPACE_ID       = "wrkspc_01JaPLLdqgJ8fPjLJ4Xet11j"
+      }, local.keys_from_supabase)
     }
 
     fish-tales = {
