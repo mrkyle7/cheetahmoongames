@@ -39,7 +39,8 @@
 // A live game also says so in its <head>, with
 // <meta name="cheetahmoon-game" content="live">. If the player turned on the
 // countdown (`clock` in their settings, off to start with), a small clock in
-// the top right corner counts down to their next break there.
+// the top right corner counts down to their next break on every page that
+// loads this: every game, live or turn-based, and the home page.
 //
 // A game can load before this does, so it should call busy() through
 // `window.CheetahMoon && CheetahMoon.breaks && CheetahMoon.breaks.busy(...)`,
@@ -159,7 +160,7 @@
     return Boolean(state) && !state.lock && (cleanSettings(settings).canDismiss || state.snoozes < 1);
   }
 
-  // The countdown in the corner of live games: seconds to the next reminder,
+  // The countdown in the corner: seconds to the next reminder,
   // or null when there's none to count down to (reminders off, or on a break).
   // A stretch not started yet is a whole one.
   function untilBreak(state, settings, now) {
@@ -560,23 +561,17 @@
     return view;
   }
 
-  // --- The countdown in the corner of live games ---------------------------
+  // --- The countdown in the corner ----------------------------------------
   //
-  // A live game says so with <meta name="cheetahmoon-game" content="live">
-  // (or window.CheetahMoon = { live: true } before this loads). The player
-  // turns it on in their settings (`clock`); it's off to start with.
-
-  function isLive() {
-    if (early.live === true) return true;
-    var meta = document.querySelector('meta[name="cheetahmoon-game"]');
-    return Boolean(meta && String(meta.getAttribute('content')).trim().toLowerCase() === 'live');
-  }
+  // On every page that loads this, live game, turn-based game or the home
+  // page. The player turns it on in their settings (`clock`); it's off to
+  // start with.
 
   var nextEl = null;
   var placedTop = 6;
   function showCountdown() {
     var cfg = cleanSettings(settings);
-    var left = cfg.clock && !shown && isLive() ? untilBreak(parsePlay(readCookie('cm_play')), cfg, nowSecs()) : null;
+    var left = cfg.clock && !shown ? untilBreak(parsePlay(readCookie('cm_play')), cfg, nowSecs()) : null;
     if (left === null) {
       if (nextEl) nextEl.hidden = true;
       return;

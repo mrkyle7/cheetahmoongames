@@ -190,7 +190,7 @@
                 </form>
                 <!-- Yours to change even when a grown-up looks after the rest. -->
                 <form id="clockForm" novalidate>
-                    <label class="check"><input id="breaksClock" name="clock" type="checkbox"> Show a small countdown to my next break in the corner of live games</label>
+                    <label class="check"><input id="breaksClock" name="clock" type="checkbox"> Show a small countdown to my next break in the corner of every game</label>
                     <p class="msg" id="clockMsg" role="status" aria-live="polite"></p>
                 </form>
             </section>
@@ -471,7 +471,7 @@
                     }
                     showBreaks(data);
                     forgetBreakSettings();
-                    say(msg, data.clock ? 'Saved. Live games will show the countdown.' : 'Saved. No countdown.', 'done');
+                    say(msg, data.clock ? 'Saved. Every game will show the countdown.' : 'Saved. No countdown.', 'done');
                 } catch (err) {
                     box.checked = !box.checked;
                     say(msg, GENERIC, 'error');
