@@ -12,7 +12,7 @@
 //                      defaults.
 //   POST /api/breaks   { enabled, play, break, snooze, clock }: change your
 //                      own, on /profile. A child may change only `clock` (the
-//                      countdown to the next break in live games); a parent
+//                      countdown to the next break in every game); a parent
 //                      changes the rest on /family (POST /api/family/breaks).
 //
 // Nothing here is secret, but the answer is still only the signed-in

@@ -302,7 +302,7 @@
                     check('enabled', 'Remind ' + child.name + ' to take breaks', b.enabled),
                     grid,
                     check('canDismiss', child.name + ' can skip a break (without this they get one snooze, then the games wait until the break is over)', b.canDismiss),
-                    check('clock', 'Show a small countdown to the next break in the corner of live games (' + child.name + ' can change this too)', b.clock === true),
+                    check('clock', 'Show a small countdown to the next break in the corner of every game (' + child.name + ' can change this too)', b.clock === true),
                     msg, save,
                 );
                 form.addEventListener('submit', async (e) => {

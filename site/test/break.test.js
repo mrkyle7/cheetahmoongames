@@ -151,7 +151,7 @@ test('the cookies say what they should, and nonsense in them is ignored', () => 
   });
 });
 
-test('the countdown in live games counts to the next reminder', () => {
+test('the countdown counts to the next reminder', () => {
   // Off unless they turn it on (the page checks `clock`); it counts either way.
   assert.strictEqual(rules.cleanSettings({}).clock, false);
   assert.strictEqual(rules.untilBreak(null, ADULT, T0), 30 * M);
