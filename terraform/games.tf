@@ -493,6 +493,16 @@ locals {
       env = merge({ GAMES_BUCKET = "${var.project_name}-the-birdwatcher" }, local.keys_from_supabase)
     }
 
+    the-plants = {
+      name        = "the-plants"
+      subdomain   = "the-plants"
+      github_repo = "mrkyle7/the-plants"
+
+      # A one-player game that runs in the player's browser: nothing is shared
+      # between players, so the defaults do. Its bucket is in the-plants.tf.
+      env = merge({ GAMES_BUCKET = "${var.project_name}-the-plants" }, local.keys_from_supabase)
+    }
+
     the-party = {
       name        = "the-party"
       subdomain   = "the-party"
